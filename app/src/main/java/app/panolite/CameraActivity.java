@@ -131,12 +131,17 @@ public final class CameraActivity extends Activity {
         Settings cur = prefs.snapshot();
         prefs.setLastCamera(cur.lastCameraSsid, cur.lastCameraName, ip);
         runBusy(() -> {
+            ConnectionChecker.Snapshot snap = ConnectionChecker.check(
+                CameraActivity.this, prefs.snapshot().lastCameraSsid);
+            String wifiLine = ConnectionChecker.describe(CameraActivity.this, snap)
+                + (snap.gateway != null ? " • GW " + snap.gateway : "");
             try {
                 OscClient c = new OscClient(ip, 80);
                 OscClient.CameraInfo info = c.getInfo();
                 OscClient.OscState state = c.getState();
                 client.set(c);
                 StringBuilder sb = new StringBuilder();
+                sb.append(wifiLine).append('\n');
                 sb.append(getString(R.string.camera_connected)).append('\n');
                 if (info.model != null) sb.append(info.model).append('\n');
                 if (info.manufacturer != null) sb.append(info.manufacturer).append('\n');
@@ -148,7 +153,7 @@ public final class CameraActivity extends Activity {
                 setStatus(sb.toString().trim());
             } catch (OscClient.OscException e) {
                 client.set(null);
-                setStatus(getString(R.string.camera_error_prefix, e.code, String.valueOf(e.getMessage())));
+                setStatus(wifiLine + "\n" + getString(R.string.camera_error_prefix, e.code, String.valueOf(e.getMessage())));
             }
         });
     }

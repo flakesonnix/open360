@@ -23,8 +23,14 @@ public final class OscInfoParserTest {
         assertTrue(summary.contains("(serial redacted)"));
         assertFalse(summary.contains("FAKE-SERIAL"));
         assertFalse(summary.contains("SYNTHETIC-FIXTURE"));
-        // precondition (non-vacuous): fake serial really is in the input
-        assertTrue(FIXTURE.contains("FAKE-SERIAL-DO-NOT-USE-0000000000"));
+        assertTrue(FIXTURE.contains("FAKE-SERIAL-DO-NOT-USE-0000000000")); // precondition non-vacuous
+    }
+
+    @Test public void serialFirstStillRedacted() {
+        String j = "{\"serialNumber\":\"FAKE-SERIAL-DO-NOT-USE-0000000000\",\"manufacturer\":\"Insta360\",\"model\":\"Insta360 X5\"}";
+        String summary = OscInfoParser.identitySummary(j);
+        assertTrue(summary.contains("Insta360 X5"));
+        assertFalse(summary.contains("FAKE-SERIAL"));
     }
 
     @Test public void nullAndNonStringValuesYieldNullNotNextKey() {
@@ -34,6 +40,7 @@ public final class OscInfoParserTest {
         assertNull(OscInfoParser.model("{\"model\":123}"));
         assertNull(OscInfoParser.model("{\"model\":true}"));
         assertNull(OscInfoParser.model("{\"model\":{\"x\":1}}"));
+        assertNull(OscInfoParser.model("{\"model\":[\"X5\"]}"));
     }
 
     @Test public void nestedEndpointsCannotShadowTopLevel() {
@@ -41,6 +48,8 @@ public final class OscInfoParserTest {
         assertEquals("Insta360 X5", OscInfoParser.model(j));
         String j2 = "{\"model\":\"Insta360 X5\",\"endpoints\":{\"model\":\"DECOY\"}}";
         assertEquals("Insta360 X5", OscInfoParser.model(j2));
+        // Decoy key that merely contains the field name must not match.
+        assertEquals("Insta360 X5", OscInfoParser.model("{\"modelName\":\"DECOY\",\"model\":\"Insta360 X5\"}"));
     }
 
     @Test public void escapesDecodedAndControlCharsSanitized() {
@@ -49,6 +58,7 @@ public final class OscInfoParserTest {
         String withNewline = OscInfoParser.model("{\"model\":\"X5\\nINJECTED\"}");
         assertEquals("X5 INJECTED", withNewline);
         assertFalse(withNewline.contains("\n"));
+        assertEquals("a\\b", OscInfoParser.model("{\"model\":\"a\\\\b\"}"));
     }
 
     @Test public void malformedInputs() {
@@ -57,6 +67,26 @@ public final class OscInfoParserTest {
         assertNull(OscInfoParser.model("not json"));
         assertNull(OscInfoParser.model("{\"model\":\"X5}")); // unterminated value string
         assertNull(OscInfoParser.model("{\"model\" \"X5\"}")); // no colon
+        assertNull(OscInfoParser.model("{}"));
+    }
+
+    @Test public void prettyPrintedAndDuplicateKeys() {
+        String pretty = "{\n  \"manufacturer\" : \"Insta360\",\n  \"model\" : \"Insta360 X5\"\n}";
+        assertEquals("Insta360 X5", OscInfoParser.model(pretty));
+        // Duplicate keys: first occurrence wins (documented behaviour).
+        assertEquals("FIRST", OscInfoParser.model("{\"model\":\"FIRST\",\"model\":\"SECOND\"}"));
+    }
+
+    @Test public void longValuesTruncatedTo60() {
+        StringBuilder sb = new StringBuilder("{\"model\":\"");
+        for (int i = 0; i < 100; i++) sb.append('A');
+        sb.append("\"}");
+        String v = OscInfoParser.model(sb.toString());
+        assertEquals(60, v.length());
+    }
+
+    @Test public void emptyStringValueReturnsEmpty() {
+        assertEquals("", OscInfoParser.model("{\"model\":\"\"}"));
     }
 
     @Test public void identitySummaryNullWhenNoIdentity() {
@@ -64,5 +94,7 @@ public final class OscInfoParserTest {
         assertNull(OscInfoParser.identitySummary(null));
         assertEquals("osc identity: manufacturer=null model=Insta360 X5 (serial redacted)",
             OscInfoParser.identitySummary("{\"model\":\"Insta360 X5\"}"));
+        assertEquals("osc identity: manufacturer=Insta360 model=null (serial redacted)",
+            OscInfoParser.identitySummary("{\"manufacturer\":\"Insta360\"}"));
     }
 }

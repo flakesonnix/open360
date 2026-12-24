@@ -25,7 +25,18 @@ public final class BleScan {
         public final String address;
         public final int rssi;
         Device(String name, String address, int rssi) {
-            this.name = name; this.address = address; this.rssi = rssi;
+            // Advertised names are attacker-controlled bytes: strip controls, cap length.
+            String clean = null;
+            if (name != null) {
+                StringBuilder sb = new StringBuilder();
+                for (int i = 0; i < name.length() && sb.length() < 64; i++) {
+                    char c = name.charAt(i);
+                    if (c >= 0x20 && c != 0x7F) sb.append(c);
+                }
+                clean = sb.toString().trim();
+                if (clean.isEmpty()) clean = null;
+            }
+            this.name = clean; this.address = address; this.rssi = rssi;
         }
         @Override public String toString() {
             return (name == null || name.isEmpty() ? address : name) + "  (" + address + ", " + rssi + " dBm)";
@@ -46,6 +57,37 @@ public final class BleScan {
             "GO ULTRA", "ACE", "SPHERE", "LUNA", "INSTA", "RS", "CAMERA"};
         for (String h : hints) if (n.contains(h)) return true;
         return false;
+    }
+
+    /**
+     * Guess the camera Wi-Fi SSID from its BLE name. Verified on a real X5:
+     * BLE name "X5 8HJ96U" -> AP SSID "X5 8HJ96U.OSC" (observed in Wi-Fi scan).
+     * Pure logic, unit-tested.
+     */
+    public static String guessWifiSsid(String bleName) {
+        if (bleName == null) return null;
+        String n = bleName.trim();
+        if (n.isEmpty()) return null;
+        if (n.toUpperCase(java.util.Locale.ROOT).endsWith(".OSC")) return n;
+        return looksLikeCamera(n) ? n + ".OSC" : n;
+    }
+
+    /**
+     * Returns the single camera-like device from a scan result list, or null
+     * when there are zero or multiple matches (auto-select safety rule).
+     * Pure logic over already-collected results, unit-tested.
+     */
+    public static Device onlyCameraLike(List<Device> devices) {
+        if (devices == null) return null;
+        Device only = null;
+        int count = 0;
+        for (Device d : devices) {
+            if (d != null && looksLikeCamera(d.name)) {
+                only = d;
+                count++;
+            }
+        }
+        return count == 1 ? only : null;
     }
 
     public interface Callback {

@@ -23,6 +23,16 @@ public final class PrefsStore {
     }
 
     public Settings snapshot() {
+        try {
+            return snapshotInternal();
+        } catch (ClassCastException corrupt) {
+            // Corrupt/legacy typed keys must never crash-loop: reset to defaults once.
+            prefs.edit().clear().apply();
+            return new Settings();
+        }
+    }
+
+    private Settings snapshotInternal() {
         Settings s = new Settings();
         s.onboarded = prefs.getBoolean(K_ONBOARDED, false);
         s.demoSeen = prefs.getBoolean(K_DEMO_SEEN, false);

@@ -11,7 +11,10 @@ public final class SettingsTest {
         Settings s = new Settings();
         assertEquals(false, s.onboarded);
         assertEquals(false, s.demoSeen);
+        assertEquals(0, s.wizardStep);
         assertEquals(85f, s.clampedFov(), 0.001f);
+        assertNull(s.lastCameraSsid);
+        assertNull(s.lastCameraName);
         assertNull(s.lastManualIp);
     }
 
@@ -19,6 +22,7 @@ public final class SettingsTest {
         assertNull(Settings.clean(null));
         assertNull(Settings.clean("   "));
         assertEquals("x", Settings.clean("  x "));
+        assertEquals("a b", Settings.clean("  a b  ")); // inner spaces preserved
     }
 
     @Test public void fovClampsAndNaNFallsBack() {
@@ -28,6 +32,22 @@ public final class SettingsTest {
         s.defaultFovDeg = 500f;
         assertEquals(110f, s.clampedFov(), 0.001f);
         s.defaultFovDeg = 1f;
+        assertEquals(30f, s.clampedFov(), 0.001f);
+    }
+
+    @Test public void fovBoundariesIdentityAndInfinities() {
+        Settings s = new Settings();
+        s.defaultFovDeg = 30f;
+        assertEquals(30f, s.clampedFov(), 0.001f);
+        s.defaultFovDeg = 110f;
+        assertEquals(110f, s.clampedFov(), 0.001f);
+        s.defaultFovDeg = 70f;
+        assertEquals(70f, s.clampedFov(), 0.001f);
+        s.defaultFovDeg = Float.POSITIVE_INFINITY;
+        assertEquals(110f, s.clampedFov(), 0.001f);
+        s.defaultFovDeg = Float.NEGATIVE_INFINITY;
+        assertEquals(30f, s.clampedFov(), 0.001f);
+        s.defaultFovDeg = -5f;
         assertEquals(30f, s.clampedFov(), 0.001f);
     }
 }

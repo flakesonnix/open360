@@ -105,6 +105,8 @@ public final class DiagnosticsActivity extends Activity {
                 sb.append("active_transport_wifi=").append(caps != null && caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)).append('\n');
             }
         }
+        ConnectionChecker.Snapshot snap = ConnectionChecker.check(this, prefs.snapshot().lastCameraSsid);
+        sb.append("wifi_check=").append(ConnectionChecker.describe(this, snap)).append('\n');
         sb.append("note=addresses/ports are unverified candidates until tested on real hardware\n");
         return sb.toString();
     }
@@ -244,7 +246,11 @@ public final class DiagnosticsActivity extends Activity {
             if (in != null) {
                 BufferedReader r = new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8));
                 String first = r.readLine();
-                if (first != null) snippet = first.length() > 80 ? first.substring(0, 80) : first;
+                if (first != null) {
+                    // Sanitize untrusted LAN response before it lands in a copyable report.
+                    String clean = first.replaceAll("[^\\p{Print}]", " ").trim();
+                    snippet = clean.length() > 80 ? clean.substring(0, 80) : clean;
+                }
                 r.close();
             }
             return "http GET / -> " + code + (snippet.isEmpty() ? "" : " \"" + snippet + "\"");

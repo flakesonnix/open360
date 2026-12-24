@@ -24,6 +24,11 @@
     <string name="camera_list_empty">(keine)</string>
     <string name="camera_error_prefix">Fehler (%1$s): %2$s</string>
     <string name="home_camera_control">Kamera-Fernsteuerung (OSC)</string>
+    <string name="wifi_check_match">✓ Kamera-WLAN verbunden: %1$s</string>
+    <string name="wifi_check_mismatch">⚠ WLAN: %1$s (erwartet: %2$s)</string>
+    <string name="wifi_check_nowifi">Keine WLAN-Verbindung</string>
+    <string name="wifi_check_unknown">WLAN-Name unbekannt (Standort-/Nearby-Berechtigung fehlt?)</string>
+    <string name="wifi_check_any">WLAN verbunden: %1$s</string>
     <string name="about_title">Über</string>
 
     <string name="common_next">Weiter</string>

@@ -50,6 +50,7 @@ public final class WizardStateTest {
     @Test public void setSourceNullAndDemoSemantics() {
         WizardState w = new WizardState(0);
         assertEquals(WizardState.Source.UNSET, w.source());
+        assertFalse(w.testDone());
         w.markTestDone();
         w.setSource(WizardState.Source.DEMO);
         assertEquals(WizardState.Source.DEMO, w.source());
@@ -64,5 +65,32 @@ public final class WizardStateTest {
         assertTrue(w.canSkip());
         w.finish();
         assertEquals(WizardState.Step.DONE, w.step());
+    }
+
+    @Test public void backFromMiddleSteps() {
+        WizardState w = new WizardState(3); // PAIRING
+        assertEquals(WizardState.Step.SOURCE, w.back());
+        WizardState d = new WizardState(5); // DONE
+        assertFalse(d.canGoBack()); // DONE is terminal: no back into the wizard
+        assertEquals(WizardState.Step.TEST, d.back()); // raw back() still moves; UI gates via canGoBack
+        assertTrue(new WizardState(4).canGoBack());
+    }
+
+    @Test public void stepIndexRoundTripAllSteps() {
+        for (int i = 0; i < WizardState.Step.values().length; i++) {
+            WizardState w = new WizardState(i);
+            assertEquals(i, w.stepIndex());
+            assertEquals(WizardState.Step.values()[i], new WizardState(w.stepIndex()).step());
+        }
+    }
+
+    @Test public void canSkipTrueEverywhereExceptDone() {
+        for (WizardState.Step s : WizardState.Step.values()) {
+            WizardState w = new WizardState(s.ordinal());
+            assertEquals(s != WizardState.Step.DONE, w.canSkip());
+        }
+        WizardState fromWelcome = new WizardState(0);
+        fromWelcome.finish();
+        assertEquals(WizardState.Step.DONE, fromWelcome.step());
     }
 }

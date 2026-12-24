@@ -46,7 +46,8 @@ public final class MainActivity extends Activity {
             pick.addCategory(Intent.CATEGORY_OPENABLE);
             pick.setType("*/*");
             pick.putExtra(Intent.EXTRA_MIME_TYPES, new String[]{"image/*", "video/*"});
-            pick.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
+            // Read grant for this session only (no persistable grant = no standing file access).
+            pick.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
             startActivityForResult(pick, REQ_OPEN_FILE);
         });
         root.addView(open);
@@ -74,11 +75,6 @@ public final class MainActivity extends Activity {
         super.onActivityResult(requestCode, resultCode, data);
         if (requestCode != REQ_OPEN_FILE || resultCode != RESULT_OK || data == null || data.getData() == null) return;
         Uri uri = data.getData();
-        try {
-            getContentResolver().takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION);
-        } catch (SecurityException ignored) {
-            // Non-persistable grant: still usable for this launch via intent flag below.
-        }
         Intent i = new Intent(this, ViewerActivity.class);
         i.setData(uri);
         i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);

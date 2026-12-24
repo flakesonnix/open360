@@ -24,6 +24,11 @@
     <string name="camera_list_empty">(none)</string>
     <string name="camera_error_prefix">Error (%1$s): %2$s</string>
     <string name="home_camera_control">Camera remote (OSC)</string>
+    <string name="wifi_check_match">✓ Camera Wi-Fi connected: %1$s</string>
+    <string name="wifi_check_mismatch">⚠ Wi-Fi: %1$s (expected: %2$s)</string>
+    <string name="wifi_check_nowifi">No Wi-Fi connection</string>
+    <string name="wifi_check_unknown">Wi-Fi name unknown (location/nearby permission missing?)</string>
+    <string name="wifi_check_any">Wi-Fi connected: %1$s</string>
     <string name="about_title">About</string>
 
     <string name="common_next">Next</string>
