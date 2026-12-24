@@ -24,6 +24,16 @@ public final class ConnectionCheckerTest {
         assertNull(ConnectionChecker.cleanSsid(null));
     }
 
+    @Test public void cleanSsidEdgeShapes() {
+        assertEquals("X5", ConnectionChecker.cleanSsid("\"  X5  \""));
+        assertNull(ConnectionChecker.cleanSsid("\"\""));
+        assertNull(ConnectionChecker.cleanSsid("\" \""));
+        assertEquals("\"X5", ConnectionChecker.cleanSsid("\"X5"));   // unbalanced: retained verbatim
+        assertEquals("X5\"", ConnectionChecker.cleanSsid("X5\""));
+        assertEquals("\"X5\"", ConnectionChecker.cleanSsid("\"\"X5\"\"")); // strips one layer only
+        assertNull(ConnectionChecker.cleanSsid("\" <UNKNOWN SSID> \""));
+    }
+
     @Test public void evaluateMatrix() {
         // No Wi-Fi at all wins over everything.
         assertEquals(NO_WIFI, ConnectionChecker.evaluate("X5 8HJ96U.OSC", "X5 8HJ96U.OSC", false));

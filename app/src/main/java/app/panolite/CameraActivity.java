@@ -2,15 +2,26 @@
 package app.panolite;
 
 import android.app.Activity;
+import android.content.ContentResolver;
+import android.content.ContentValues;
+import android.net.Uri;
 import android.os.Bundle;
+import android.os.PowerManager;
+import android.provider.MediaStore;
 import android.text.InputType;
 import android.view.View;
+import android.widget.ArrayAdapter;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.LinearLayout;
+import android.widget.ListView;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
+import java.io.OutputStream;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicReference;
@@ -32,6 +43,8 @@ public final class CameraActivity extends Activity {
     private Button captureBtn;
     private Button videoCaptureBtn;
     private Button listBtn;
+    private ArrayAdapter<OscClient.FileEntry> filesAdapter;
+    private final List<OscClient.FileEntry> downloadable = new ArrayList<>();
     private final ExecutorService exec = Executors.newSingleThreadExecutor();
     private final AtomicReference<OscClient> client = new AtomicReference<>();
     private volatile boolean capturing = false;
@@ -73,6 +86,18 @@ public final class CameraActivity extends Activity {
 
         listBtn = Ui.secondaryButton(this, getString(R.string.camera_list_files), v -> listFiles());
         root.addView(listBtn);
+
+        root.addView(Ui.body(this, getString(R.string.camera_download_hint)));
+        ListView filesView = new ListView(this);
+        filesView.setLayoutParams(new LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, Ui.dp(this, 240)));
+        filesAdapter = new ArrayAdapter<>(this, android.R.layout.simple_list_item_1, downloadable);
+        filesView.setAdapter(filesAdapter);
+        filesView.setOnItemClickListener((parent, view, pos, id) -> {
+            OscClient.FileEntry e = filesAdapter.getItem(pos);
+            if (e != null) downloadEntry(e);
+        });
+        root.addView(filesView);
 
         root.addView(Ui.textButton(this, getString(R.string.common_back), v -> finish()));
 
@@ -217,7 +242,80 @@ public final class CameraActivity extends Activity {
         }
     }
 
+    private void downloadEntry(final OscClient.FileEntry entry) {
+        if (entry.fileUrl == null) {
+            setStatus(getString(R.string.camera_error_prefix, "no_url", String.valueOf(entry.name)));
+            return;
+        }
+        runBusy(() -> {
+            OscClient c;
+            try {
+                c = requireClient();
+            } catch (OscClient.OscException e) {
+                setStatus(getString(R.string.camera_error_prefix, e.code, String.valueOf(e.getMessage())));
+                return;
+            }
+            String displayName = DownloadNames.sanitizeFileName(entry.name);
+            ContentResolver resolver = getContentResolver();
+            ContentValues values = new ContentValues();
+            values.put(MediaStore.MediaColumns.DISPLAY_NAME, displayName);
+            values.put(MediaStore.MediaColumns.MIME_TYPE, DownloadNames.mimeFor(displayName));
+            values.put(MediaStore.MediaColumns.RELATIVE_PATH, "DCIM/PanoLite");
+            values.put(MediaStore.MediaColumns.IS_PENDING, 1);
+            Uri uri;
+            try {
+                uri = resolver.insert(MediaStore.Files.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY), values);
+            } catch (Exception e) {
+                setStatus(getString(R.string.camera_error_prefix, "mediastore", String.valueOf(e.getMessage())));
+                return;
+            }
+            if (uri == null) {
+                setStatus(getString(R.string.camera_error_prefix, "mediastore", "insert failed"));
+                return;
+            }
+            setStatus(getString(R.string.camera_downloading, "0.0"));
+            long copied;
+            PowerManager.WakeLock wl = ((PowerManager) getSystemService(POWER_SERVICE))
+                .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "panolite:download");
+            wl.acquire(600_000L); // transfer can exceed screen timeout; keep CPU/network awake
+            try (OutputStream out = resolver.openOutputStream(uri)) {
+                if (out == null) throw new IllegalStateException("no output stream");
+                final long[] lastMb = {-1};
+                copied = c.download(entry.fileUrl, out, (done, total) -> {
+                    long mb = done / 1048576;
+                    if (mb != lastMb[0]) { // throttle UI posts to ~1 MB steps
+                        lastMb[0] = mb;
+                        setStatus(getString(R.string.camera_downloading,
+                            String.format(Locale.US, "%.1f", done / 1048576.0)));
+                    }
+                });
+            } catch (Exception e) {
+                try { resolver.delete(uri, null, null); } catch (Exception ignored) {}
+                setStatus(getString(R.string.camera_error_prefix, "io", String.valueOf(e.getMessage())));
+                return;
+            } finally {
+                if (wl.isHeld()) wl.release();
+            }
+            if (entry.size >= 0 && copied != entry.size) {
+                try { resolver.delete(uri, null, null); } catch (Exception ignored) {}
+                setStatus(getString(R.string.camera_error_prefix, "truncated",
+                    copied + " of " + entry.size + " bytes"));
+                return;
+            }
+            ContentValues doneValues = new ContentValues();
+            doneValues.put(MediaStore.MediaColumns.IS_PENDING, 0);
+            int published = resolver.update(uri, doneValues, null, null);
+            if (published != 1) {
+                setStatus(getString(R.string.camera_error_prefix, "mediastore", "publish failed"));
+                return;
+            }
+            setStatus(getString(R.string.camera_download_done, displayName));
+        });
+    }
+
     private void listFiles() {
+        downloadable.clear();
+        if (filesAdapter != null) filesAdapter.notifyDataSetChanged();
         runBusy(() -> {
             StringBuilder sb = new StringBuilder();
             try {
@@ -243,6 +341,8 @@ public final class CameraActivity extends Activity {
                 if (e.size >= 0) sb.append("  (").append(e.size).append(')');
                 sb.append('\n');
             }
+            downloadable.addAll(r.entries);
+            runOnUiThread(() -> { if (filesAdapter != null) filesAdapter.notifyDataSetChanged(); });
         } catch (OscClient.OscException e) {
             sb.append(type).append(": ").append(e.code).append(" — ").append(e.getMessage()).append('\n');
         }

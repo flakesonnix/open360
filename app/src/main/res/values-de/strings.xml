@@ -5,7 +5,7 @@
     <string name="viewer_title">360° ansehen</string>
     <string name="diag_title">Kamera-Verbindung prüfen</string>
     <string name="camera_title">Kamera steuern</string>
-    <string name="camera_intro">Hier kannst du Fotos und Videos aufnehmen. Zuerst in der Einrichtung dem Kamera-WLAN beitreten, dann hier auf „Verbinden“ tippen. Achtung: noch nicht mit einer echten Kamera getestet.</string>
+    <string name="camera_intro">Hier kannst du Fotos und Videos aufnehmen. Zuerst in der Einrichtung dem Kamera-WLAN beitreten, dann hier auf „Verbinden“ tippen. An X5 verifiziert (FW A3_1.14.21.523_build1): Info, Modi, Aufnahme. Downloads/Vorschau noch nicht.</string>
     <string name="camera_connect">Verbinden</string>
     <string name="camera_connected">Verbunden — du kannst jetzt ein Foto aufnehmen oder ein Video starten.</string>
     <string name="camera_not_connected">Nicht verbunden — zuerst dem Kamera-WLAN beitreten, dann auf „Verbinden“ tippen.</string>
@@ -23,6 +23,9 @@
     <string name="camera_list_files">Dateien anzeigen</string>
     <string name="camera_list_empty">Noch keine Fotos oder Videos gelistet — nimm eins auf und tippe dann wieder auf „Dateien anzeigen“.</string>
     <string name="camera_error_prefix">Fehler — %2$s</string>
+    <string name="camera_download_hint">Datei unten antippen zum Herunterladen nach DCIM/PanoLite.</string>
+    <string name="camera_downloading">Lade herunter… %1$s MB</string>
+    <string name="camera_download_done">Gespeichert in DCIM/PanoLite: %1$s</string>
     <string name="camera_address_label">Kamera-Adresse (nur ändern, wenn du sie kennst)</string>
     <string name="home_camera_control">Kamera steuern</string>
     <string name="wifi_check_match">✓ Kamera-WLAN verbunden: %1$s</string>
@@ -137,7 +140,7 @@
     <string name="about_offline_title">Funktioniert offline — privat gemacht</string>
     <string name="about_offline_body">• Kein Konto, keine Cloud, keine Werbung, kein Tracking\n• Deine Dateien bleiben auf diesem Gerät — nichts wird hochgeladen\n• PanoLite spricht nur mit deiner Kamera in deren eigenem WLAN</string>
     <string name="about_status_title">Was heute schon geht</string>
-    <string name="about_status_body">Demo ansehen und eigene Fotos/Videos öffnen funktioniert. Eine echte Kamera über WLAN/Bluetooth steuern ist neu und noch nicht mit einer echten Kamera getestet — wenn etwas nicht geht, nutze auf dem Hauptbildschirm „Kamera-Verbindung prüfen“.</string>
+    <string name="about_status_body">Demo ansehen und eigene Fotos/Videos öffnen funktioniert. Eine Kamera steuern (Info, Modi, Aufnehmen) ist an der X5 verifiziert; Downloads und Vorschau sind noch nicht fertig. Wenn etwas nicht geht, nutze auf dem Hauptbildschirm „Kamera-Verbindung prüfen“.</string>
     <string name="about_legal_footer">PanoLite ist ein freies Open-Source-Projekt und unabhängig gemacht. Es wird nicht von Insta360 hergestellt und nicht von Insta360 unterstützt. „Insta360“ ist eine Marke von Insta360; wir nennen sie nur, damit du erkennst, welche Kameras gemeint sind. Ob deine Kamera funktioniert, können wir nicht versprechen.</string>
     <string name="restart_confirm">Ersteinrichtung wiederholen? Die gespeicherte Kamera bleibt erhalten, bis du sie änderst.</string>
 </resources>

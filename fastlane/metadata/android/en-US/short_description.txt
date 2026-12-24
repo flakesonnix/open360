@@ -1,0 +1,1 @@
+Lightweight 360 viewer and OSC camera remote. No account/cloud.

@@ -79,6 +79,13 @@ public final class ProbeTargetsTest {
         assertEquals(6, ProbeTargets.CANDIDATE_IPS.length);
     }
 
+    @Test public void unspecifiedAddressNeverProbed() {
+        assertFalse(ProbeTargets.targets(null, "0.0.0.0").contains("0.0.0.0"));
+        assertFalse(ProbeTargets.targets("0.0.0.0", null).contains("0.0.0.0"));
+        assertEquals("192.168.42.1", ProbeTargets.targets("0.0.0.0", "192.168.42.1").get(0));
+        assertTrue(ProbeTargets.targets("0.0.0.1", null).contains("0.0.0.1")); // only exact 0.0.0.0 rejected
+    }
+
     @Test public void httpUrl() {
         assertEquals("http://192.168.42.1/", ProbeTargets.httpUrl("192.168.42.1"));
     }

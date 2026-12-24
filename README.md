@@ -51,9 +51,14 @@ The main hardware target for this project is the **Insta360 X5**. Priorities (OS
 | Demo panorama viewer | — (synthetic) | Works (emulator/unit-verified) | Generated in-app |
 | File viewer (image/video) | — (local files) | Works | Platform codecs; HEVC support varies by device |
 | First-setup wizard | — | Works | BLE/Wi-Fi steps degrade gracefully without hardware |
-| BLE scan | No camera tested yet | Untested | Framework scan only; no pairing/control |
-| Wi-Fi join (`WifiNetworkSpecifier`) | No camera tested yet | Untested | System dialog confirms join |
-| Diagnostics probe | No camera tested yet | Untested | `192.168.42.1:80` + `/osc/info` documented in Insta360's official OSC docs; `192.168.42.1:6666` is the socket-channel port in the reference APK's per-device configs (X5 included, protocol "UCD" — framing unverified, we only TCP-probe). Not yet hardware-verified by this project. Serial numbers are never shown |
+| BLE scan + auto-select | Insta360 X5 (fw A3_1.14.21.523_build1) | Works (hardware-verified) | Auto-scan and auto-select of the X5 during setup; discovery only — camera control is via Wi-Fi/OSC |
+| Wi-Fi join (`WifiNetworkSpecifier`) | Insta360 X5 (fw A3_1.14.21.523_build1) | Works (manual join) | User confirms the system join dialog; SSID shown redacted without location permission. Verified SSID format: `<BLE name>.OSC` |
+| Wi-Fi connection checker | Insta360 X5 | Works | Live verdict (SSID match/mismatch) + gateway in pairing, camera remote, and diagnostics. SSID may read "unknown" without location/nearby permission (Android redaction) — the OSC identity below is the real proof |
+| Diagnostics probe | Insta360 X5 | Works | TCP/HTTP probing incl. OSC `/osc/info` identity (serial always redacted); `192.168.42.1:6666` remains TCP-probe only (UCD framing unverified) |
+| OSC info/state | Insta360 X5 (fw A3_1.14.21.523_build1) | Works (hardware-verified) | Model/manufacturer/firmware/battery/card via documented OSC API |
+| Photo/video modes + capture | Insta360 X5 | Works (hardware-verified) | `takePicture` produced `IMG_20261224_153227_00_005.jpg`; start/stop produced `VID_20261224_153335_00_006.mp4` |
+| `listFiles` (`maxThumbSize=0`) | Insta360 X5 | Works (hardware-verified) | Returned 5 images + 2 videos; `maxThumbSize` is mandatory on this firmware |
+| Download to `DCIM/PanoLite` | Insta360 X5 | Implemented (on-device tap verification pending) | Tap a listed file to download via MediaStore with completeness check |
 
 ## First setup
 

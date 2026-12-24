@@ -1,0 +1,5 @@
+v0.3.0
+- Leichter 360-Viewer und OSC-Kamerafernbedienung
+- Kein Konto oder Cloud erforderlich
+- Insta360 X5 verifiziert (FW A3_1.14.21.523_build1): Info/Aufnahme/Liste
+- Stitching noch nicht unterstützt

@@ -5,7 +5,7 @@
     <string name="viewer_title">360° viewer</string>
     <string name="diag_title">Check camera connection</string>
     <string name="camera_title">Control your camera</string>
-    <string name="camera_intro">Take photos and videos from here. First join your camera\'s Wi-Fi in the main setup, then tap Connect. This is new — not yet tested with a real camera.</string>
+    <string name="camera_intro">Take photos and videos from here. First join your camera\'s Wi-Fi in the main setup, then tap Connect. Verified on X5 (fw A3_1.14.21.523_build1): info, modes, capture. Downloads/preview not yet.</string>
     <string name="camera_connect">Connect</string>
     <string name="camera_connected">Connected — you can take a picture or record a video now.</string>
     <string name="camera_not_connected">Not connected — join the camera\'s Wi-Fi, then tap Connect.</string>
@@ -18,11 +18,14 @@
     <string name="camera_stop_capture">Stop video</string>
     <string name="camera_capturing">Recording…</string>
     <string name="camera_capture_stopped">Recording stopped.</string>
-    <string name="camera_capture_done_no_url">Picture taken on the camera — tap “List files” to see it.</string>
+    <string name="camera_capture_done_no_url">Picture taken on the camera — tap “Show files on camera” to see it.</string>
     <string name="camera_picture_done">Picture taken on the camera.</string>
     <string name="camera_list_files">Show files on camera</string>
     <string name="camera_list_empty">No photos or videos listed yet — take one, then tap “Show files on camera” again.</string>
     <string name="camera_error_prefix">Error — %2$s</string>
+    <string name="camera_download_hint">Tap a file below to download it to DCIM/PanoLite.</string>
+    <string name="camera_downloading">Downloading… %1$s MB</string>
+    <string name="camera_download_done">Saved to DCIM/PanoLite: %1$s</string>
     <string name="camera_address_label">Camera address (only change if you know it)</string>
     <string name="home_camera_control">Control your camera</string>
     <string name="wifi_check_match">✓ Camera Wi-Fi connected: %1$s</string>
@@ -137,7 +140,7 @@
     <string name="about_offline_title">Works offline — private by design</string>
     <string name="about_offline_body">• No account, no cloud, no ads, no tracking\n• Your files stay on this device — nothing is uploaded\n• PanoLite only talks to your camera, on its own Wi-Fi</string>
     <string name="about_status_title">What works today</string>
-    <string name="about_status_body">Watching the demo and your own photos/videos works. Controlling a real camera over Wi-Fi/Bluetooth is new and not yet tested with a real camera — if something fails, use “Check camera connection” on the home screen.</string>
+    <string name="about_status_body">Watching the demo and your own photos/videos works. Controlling a camera (info, modes, capturing) is verified on X5; downloads and preview are not finished yet. If something fails, use “Check camera connection” on the home screen.</string>
     <string name="about_legal_footer">PanoLite is a free, open-source project made independently. It is not made by Insta360 and not approved by Insta360. “Insta360” is Insta360\'s trademark; we use the name only to say which cameras it is meant to work with. Compatibility is not guaranteed.</string>
     <string name="restart_confirm">Restart first setup? Your saved camera stays until you change it.</string>
 </resources>

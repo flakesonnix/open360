@@ -48,7 +48,8 @@ public final class ProbeTargets {
 
     private static void addValid(LinkedHashSet<String> out, String ip) {
         ip = Settings.clean(ip);
-        if (ip != null && isIpv4(ip)) out.add(ip);
+        // 0.0.0.0 is the unspecified address: probing it means probing ourselves.
+        if (ip != null && isIpv4(ip) && !"0.0.0.0".equals(ip)) out.add(ip);
     }
 
     public static boolean isIpv4(String s) {

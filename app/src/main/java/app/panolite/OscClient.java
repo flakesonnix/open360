@@ -49,6 +49,59 @@ public final class OscClient {
         public String name;
         public String fileUrl;
         public long size = -1;
+        @Override public String toString() {
+            if (size >= 0) return name + "  (" + String.format(java.util.Locale.US, "%.1f MB", size / 1048576.0) + ")";
+            return name == null ? "" : name;
+        }
+    }
+
+    public interface Progress {
+        void onProgress(long bytesDone, long bytesTotal);
+    }
+
+    /** Streams a file URL (from listFiles results) to out. Returns bytes copied. */
+    public long download(String url, java.io.OutputStream out, Progress progress) throws OscException {
+        // Only fetch from the camera host we were configured for (no open redirects to other LAN hosts).
+        try {
+            java.net.URL u = new URL(url);
+            java.net.URL base = new URL(baseUrl);
+            if (!u.getProtocol().startsWith("http") || !u.getHost().equals(base.getHost())) {
+                throw new OscException("bad_url", "file URL host does not match camera: " + u.getHost());
+            }
+        } catch (OscException e) {
+            throw e;
+        } catch (Exception e) {
+            throw new OscException("bad_url", String.valueOf(e.getMessage()));
+        }
+        HttpURLConnection conn = null;
+        try {
+            conn = (HttpURLConnection) new URL(url).openConnection();
+            conn.setConnectTimeout(5000);
+            conn.setReadTimeout(30000);
+            conn.setInstanceFollowRedirects(true);
+            conn.setRequestMethod("GET");
+            int code = conn.getResponseCode();
+            if (code < 200 || code >= 300) throw new OscException("http_" + code, "download failed (HTTP " + code + ")");
+            long total = conn.getContentLengthLong();
+            long done = 0;
+            try (InputStream in = conn.getInputStream()) {
+                byte[] buf = new byte[65536];
+                int n;
+                while ((n = in.read(buf)) != -1) {
+                    out.write(buf, 0, n);
+                    done += n;
+                    if (progress != null) progress.onProgress(done, total);
+                }
+            }
+            out.flush();
+            return done;
+        } catch (OscException e) {
+            throw e;
+        } catch (Exception e) {
+            throw new OscException("io", e.getMessage() == null ? e.toString() : e.getMessage());
+        } finally {
+            if (conn != null) conn.disconnect();
+        }
     }
 
     public static final class CommandResult {
@@ -76,7 +129,7 @@ public final class OscClient {
             if (lastInfoMs != 0 && wait > 0) {
                 try { Thread.sleep(wait); } catch (InterruptedException e) { Thread.currentThread().interrupt(); }
             }
-            JSONObject json = getJson("/osc/info");
+            JSONObject json = unwrap(getJson("/osc/info"));
             lastInfoMs = System.currentTimeMillis();
             CameraInfo info = new CameraInfo();
             info.manufacturer = json.optString("manufacturer", null);
@@ -91,7 +144,7 @@ public final class OscClient {
 
     public OscState getState() throws OscException {
         synchronized (reqLock) {
-            JSONObject json = postJson("/osc/state", new JSONObject());
+            JSONObject json = unwrap(postJson("/osc/state", new JSONObject()));
             JSONObject state = json.optJSONObject("state");
             OscState out = new OscState();
             if (state != null) {
@@ -179,6 +232,8 @@ public final class OscClient {
         try {
             params.put("fileType", fileType);
             params.put("entryCount", entryCount);
+            // Required by X5 firmware (missingParameter without it); 0 = no thumbnails.
+            params.put("maxThumbSize", 0);
         } catch (JSONException e) { throw new OscException("encode", e.getMessage()); }
         return toResult(execute("camera.listFiles", params));
     }
