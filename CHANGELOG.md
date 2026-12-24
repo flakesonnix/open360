@@ -5,6 +5,10 @@ Format: [keepachangelog.com](https://keepachangelog.com/en/1.1.0/) · [semver.or
 
 ## [Unreleased]
 
+### Changed
+
+- Renamed project from PanoLite to Open360: package `app.panolite` → `app.open360`, downloads now go to `DCIM/Open360`, signing env vars `PANOLITE_*` → `OPEN360_*`.
+
 ## [0.3.0] - 2026-12-24
 
 ### Added

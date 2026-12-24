@@ -3,7 +3,7 @@ plugins {
 }
 
 // Conditional release signing (see keystore.properties.example at repo root).
-// Precedence per-field: PANOLITE_* env vars > keystore.properties > unsigned.
+// Precedence per-field: OPEN360_* env vars > keystore.properties > unsigned.
 // All four absent => unsigned release (CI / F-Droid / fresh clone). Partial => fail fast.
 def keystoreProperties = new Properties()
 def keystorePropertiesFile = rootProject.file('keystore.properties')
@@ -14,16 +14,16 @@ def signingValue = { String envName, String propName ->
     def value = System.getenv(envName) ?: keystoreProperties.getProperty(propName)
     value?.trim() ? value.trim() : null
 }
-def releaseStorePath     = signingValue('PANOLITE_KEYSTORE_PATH',     'storeFile')
-def releaseStorePassword = signingValue('PANOLITE_KEYSTORE_PASSWORD', 'storePassword')
-def releaseKeyAlias      = signingValue('PANOLITE_KEY_ALIAS',         'keyAlias')
-def releaseKeyPassword   = signingValue('PANOLITE_KEY_PASSWORD',      'keyPassword')
+def releaseStorePath     = signingValue('OPEN360_KEYSTORE_PATH',     'storeFile')
+def releaseStorePassword = signingValue('OPEN360_KEYSTORE_PASSWORD', 'storePassword')
+def releaseKeyAlias      = signingValue('OPEN360_KEY_ALIAS',         'keyAlias')
+def releaseKeyPassword   = signingValue('OPEN360_KEY_PASSWORD',      'keyPassword')
 def releaseSigningValues = [releaseStorePath, releaseStorePassword, releaseKeyAlias, releaseKeyPassword]
 def hasReleaseSigning = releaseSigningValues.every { it != null }
 if (!hasReleaseSigning && releaseSigningValues.any { it != null }) {
     throw new GradleException(
-        'Incomplete release signing: set all of PANOLITE_KEYSTORE_PATH/PANOLITE_KEYSTORE_PASSWORD/' +
-        'PANOLITE_KEY_ALIAS/PANOLITE_KEY_PASSWORD (or all four keys in keystore.properties), ' +
+        'Incomplete release signing: set all of OPEN360_KEYSTORE_PATH/OPEN360_KEYSTORE_PASSWORD/' +
+        'OPEN360_KEY_ALIAS/OPEN360_KEY_PASSWORD (or all four keys in keystore.properties), ' +
         'or none of them for an unsigned build.')
 }
 def releaseStoreFile = hasReleaseSigning ? rootProject.file(releaseStorePath) : null
@@ -32,12 +32,12 @@ if (hasReleaseSigning && !releaseStoreFile.exists()) {
 }
 
 android {
-    namespace 'app.panolite'
+    namespace 'app.open360'
     compileSdk 35
     buildToolsVersion '35.0.0'
 
     defaultConfig {
-        applicationId 'app.panolite'
+        applicationId 'app.open360'
         minSdk 29
         targetSdk 35
         versionCode 300

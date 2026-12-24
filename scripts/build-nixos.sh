@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
-# Build PanoLite on NixOS, where stock Android SDK binaries (aapt2, zipalign, ...)
+# Build Open360 on NixOS, where stock Android SDK binaries (aapt2, zipalign, ...)
 # cannot run directly (generic ELF interpreter vs NixOS stub loader).
-# Creates a patched SDK farm in /tmp/opencode/panolite-sdk and builds offline
+# Creates a patched SDK farm in /tmp/opencode/open360-sdk and builds offline
 # (--offline uses the already-cached Gradle/AGP/JUnit artifacts).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
 REAL_SDK="${ANDROID_HOME:-$HOME/Android/Sdk}"
 BT_VERSION="35.0.0"
-FARM="${PANOLITE_SDK_FARM:-/tmp/opencode/panolite-sdk}"
+FARM="${OPEN360_SDK_FARM:-/tmp/opencode/open360-sdk}"
 
 # --- JDK 21 with javac from the Nix store -----------------------------------
 if ! command -v javac >/dev/null 2>&1; then

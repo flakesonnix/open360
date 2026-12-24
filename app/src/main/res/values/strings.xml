@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">PanoLite</string>
+    <string name="app_name">Open360</string>
     <string name="setup_title">First setup</string>
     <string name="viewer_title">360° viewer</string>
     <string name="diag_title">Check camera connection</string>
@@ -23,9 +23,9 @@
     <string name="camera_list_files">Show files on camera</string>
     <string name="camera_list_empty">No photos or videos listed yet — take one, then tap “Show files on camera” again.</string>
     <string name="camera_error_prefix">Error — %2$s</string>
-    <string name="camera_download_hint">Tap a file below to download it to DCIM/PanoLite.</string>
+    <string name="camera_download_hint">Tap a file below to download it to DCIM/Open360.</string>
     <string name="camera_downloading">Downloading… %1$s MB</string>
-    <string name="camera_download_done">Saved to DCIM/PanoLite: %1$s</string>
+    <string name="camera_download_done">Saved to DCIM/Open360: %1$s</string>
     <string name="camera_address_label">Camera address (only change if you know it)</string>
     <string name="home_camera_control">Control your camera</string>
     <string name="wifi_check_match">✓ Camera Wi-Fi connected: %1$s</string>
@@ -46,17 +46,17 @@
     <string name="setup_step_of">Step %1$d of %2$d</string>
     <string name="setup_skip">Skip setup</string>
 
-    <string name="welcome_title">Welcome to PanoLite</string>
+    <string name="welcome_title">Welcome to Open360</string>
     <string name="welcome_body">Look at photos and videos from your 360° camera right on your phone.\n• No account needed\n• Works offline — no cloud\n• Takes about a minute</string>
     <string name="welcome_cta">Get started</string>
 
     <string name="perm_title">Find your camera nearby</string>
-    <string name="perm_body">PanoLite searches for your camera over Bluetooth and Wi-Fi. Android will now ask you for permission — your location is never read or stored.</string>
+    <string name="perm_body">Open360 searches for your camera over Bluetooth and Wi-Fi. Android will now ask you for permission — your location is never read or stored.</string>
     <string name="perm_cta">Allow “Nearby devices”</string>
     <string name="perm_without">Not now</string>
     <string name="perm_footnote">Demo and opening your own files still work without permission. You can allow it later in system Settings.</string>
     <string name="perm_denied">Permission denied. Demo and opening files still work — allow it anytime in system Settings.</string>
-    <string name="perm_granted">Allowed — now PanoLite can scan for your camera.</string>
+    <string name="perm_granted">Allowed — now Open360 can scan for your camera.</string>
 
     <string name="source_title">Do you have your camera with you?</string>
     <string name="source_body">You can switch anytime. The demo needs no camera.</string>
@@ -99,7 +99,7 @@
     <string name="done_skipped_body">Setup skipped. You can connect your camera anytime from the home screen.</string>
     <string name="done_cta">Let\'s go</string>
 
-    <string name="home_title">PanoLite</string>
+    <string name="home_title">Open360</string>
     <string name="home_subtitle">Lightweight • Open source • Local only</string>
     <string name="home_demo">Try the demo (no camera needed)</string>
     <string name="home_open_file">Open a 360° photo or video…</string>
@@ -122,7 +122,7 @@
     <string name="viewer_error_codec">This video can\'t play on this phone. Try opening a photo instead, or go back and choose another video.</string>
     <string name="viewer_error_generic">Playback didn\'t start — reopen the video or choose a different file.</string>
     <string name="viewer_error_none">No photo or video was opened — go back and choose a file.</string>
-    <string name="viewer_raw_needs_stitch">This file comes from two lenses. PanoLite can\'t join them into one 360° picture yet, so you see it as recorded. Pick the exported, joined version to view it properly.</string>
+    <string name="viewer_raw_needs_stitch">This file comes from two lenses. Open360 can\'t join them into one 360° picture yet, so you see it as recorded. Pick the exported, joined version to view it properly.</string>
 
     <string name="diag_intro">Checks whether your camera answers on this Wi-Fi. Nothing is sent to the internet — only to your camera. Not yet tested with a real camera, so the check can fail.</string>
     <string name="diag_ip_label">Camera address (only if you know it — leave empty and we will search)</string>
@@ -138,9 +138,9 @@
     <string name="diag_found_device">⚠ Something answered at %1$s, but it is not confirmed to be your camera.</string>
 
     <string name="about_offline_title">Works offline — private by design</string>
-    <string name="about_offline_body">• No account, no cloud, no ads, no tracking\n• Your files stay on this device — nothing is uploaded\n• PanoLite only talks to your camera, on its own Wi-Fi</string>
+    <string name="about_offline_body">• No account, no cloud, no ads, no tracking\n• Your files stay on this device — nothing is uploaded\n• Open360 only talks to your camera, on its own Wi-Fi</string>
     <string name="about_status_title">What works today</string>
     <string name="about_status_body">Watching the demo and your own photos/videos works. Controlling a camera (info, modes, capturing) is verified on X5; downloads and preview are not finished yet. If something fails, use “Check camera connection” on the home screen.</string>
-    <string name="about_legal_footer">PanoLite is a free, open-source project made independently. It is not made by Insta360 and not approved by Insta360. “Insta360” is Insta360\'s trademark; we use the name only to say which cameras it is meant to work with. Compatibility is not guaranteed.</string>
+    <string name="about_legal_footer">Open360 is a free, open-source project made independently. It is not made by Insta360 and not approved by Insta360. “Insta360” is Insta360\'s trademark; we use the name only to say which cameras it is meant to work with. Compatibility is not guaranteed.</string>
     <string name="restart_confirm">Restart first setup? Your saved camera stays until you change it.</string>
 </resources>

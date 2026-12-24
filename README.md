@@ -1,10 +1,10 @@
-# PanoLite
+# Open360
 
 A lightweight, open-source Android companion for 360° cameras — the opposite of the official app's 1.7 GB install, account, and cloud bloat. It focuses on the essentials: a guided first setup, connecting to your camera, and viewing 360° media locally, in a small auditable app you can build yourself. A built-in demo mode with a synthetic panorama lets anyone try the UI without hardware.
 
 > **Deutsch (Kurzfassung):** Leichtgewichtige Open-Source-Alternative zur offiziellen 360°-Kamera-App (1,7 GB → wenige hundert KB). Mit geführter Ersteinrichtung (Willkommen → Berechtigungen → Kamera oder Demo → Koppeln → Test-Panorama → Fertig), Demo-Panorama ohne Hardware, 360°-Viewer für bereits gestitchte Bilder/Videos und ehrlicher Kamera-Diagnose. Kein Konto, keine Cloud, kein Tracking. Hardware-Steuerung ist experimentell und unverifiziert — Details unten.
 
-PanoLite is an independent, unofficial project. It is not affiliated with or endorsed by Insta360. "Insta360" is a trademark of its owner and is used only descriptively to identify compatible cameras. Compatibility is not guaranteed.
+Open360 is an independent, unofficial project. It is not affiliated with or endorsed by Insta360. "Insta360" is a trademark of its owner and is used only descriptively to identify compatible cameras. Compatibility is not guaranteed.
 
 ## Why not the official app?
 
@@ -17,7 +17,7 @@ The reference APK analysed for this project (`Insta360_v2.39.0_614916.apk`, 1,75
 | `classes.dex` (single packed dex) | 68 MiB |
 | `res/` + `resources.arsc` | 27 MiB |
 
-PanoLite ships **none** of that: no AI models, no native libraries, no JavaScript bundles, no bundled fonts — just framework Java code and generated demo content. Target: < 5 MiB (hard cap 10 MiB, enforced in CI).
+Open360 ships **none** of that: no AI models, no native libraries, no JavaScript bundles, no bundled fonts — just framework Java code and generated demo content. Target: < 5 MiB (hard cap 10 MiB, enforced in CI).
 
 ## Features
 
@@ -58,12 +58,12 @@ The main hardware target for this project is the **Insta360 X5**. Priorities (OS
 | OSC info/state | Insta360 X5 (fw A3_1.14.21.523_build1) | Works (hardware-verified) | Model/manufacturer/firmware/battery/card via documented OSC API |
 | Photo/video modes + capture | Insta360 X5 | Works (hardware-verified) | `takePicture` produced `IMG_20261224_153227_00_005.jpg`; start/stop produced `VID_20261224_153335_00_006.mp4` |
 | `listFiles` (`maxThumbSize=0`) | Insta360 X5 | Works (hardware-verified) | Returned 5 images + 2 videos; `maxThumbSize` is mandatory on this firmware |
-| Download to `DCIM/PanoLite` | Insta360 X5 | Implemented (on-device tap verification pending) | Tap a listed file to download via MediaStore with completeness check |
+| Download to `DCIM/Open360` | Insta360 X5 | Implemented (on-device tap verification pending) | Tap a listed file to download via MediaStore with completeness check |
 
 ## First setup
 
 1. Install the APK (see Build).
-2. **Welcome** — what PanoLite is/isn't. Skip anytime.
+2. **Welcome** — what Open360 is/isn't. Skip anytime.
 3. **Permissions** — rationale shown first; "Nearby devices" (Bluetooth/Wi-Fi) is requested here. Location is only requested on Android ≤ 11 where the system requires it for BLE/Wi-Fi scanning; it is never read or stored. Denying never blocks the wizard.
 4. **Camera or demo?** — pick a real camera or the demo panorama.
 5. **Pairing** — turn the camera on, enable its Wi-Fi/pairing mode, then either Scan (Bluetooth) and tap your camera, or type the camera Wi-Fi name (SSID) and join. Diagnostics is one tap away if anything fails.
@@ -87,7 +87,7 @@ Release (unsigned unless you configure signing — see `app/build.gradle`):
 
 ### NixOS
 
-Stock SDK binaries (`aapt2`, `zipalign`) cannot run on NixOS (generic ELF interpreter). `scripts/build-nixos.sh` creates a `patchelf`-patched SDK farm under `/tmp/opencode/panolite-sdk` and builds offline against the cached Gradle/AGP artifacts:
+Stock SDK binaries (`aapt2`, `zipalign`) cannot run on NixOS (generic ELF interpreter). `scripts/build-nixos.sh` creates a `patchelf`-patched SDK farm under `/tmp/opencode/open360-sdk` and builds offline against the cached Gradle/AGP artifacts:
 
 ```bash
 scripts/build-nixos.sh   # unit tests + debug + release APKs, size-gated at 10 MB
@@ -96,7 +96,7 @@ scripts/build-nixos.sh   # unit tests + debug + release APKs, size-gated at 10 M
 ## Project structure
 
 ```
-app/src/main/java/app/panolite/
+app/src/main/java/app/open360/
   MainActivity.java        Home screen (launcher, forwards to wizard on first run)
   SetupActivity.java       First-setup wizard (6 steps, resumable)
   ViewerActivity.java      Equirect image/video/demo viewer host
@@ -122,7 +122,7 @@ app/src/test/              JUnit4 unit tests (pure logic, no Android runtime)
 
 ## Troubleshooting
 
-- **No camera found in BLE scan** — camera powered? Pairing mode on? Bluetooth on? On Android ≤ 11, system Location must also be on for scanning (system requirement, PanoLite never reads location).
+- **No camera found in BLE scan** — camera powered? Pairing mode on? Bluetooth on? On Android ≤ 11, system Location must also be on for scanning (system requirement, Open360 never reads location).
 - **Wi-Fi join fails** — check SSID/password, distance, and that the camera AP is actually up. Or join manually in system Wi-Fi settings, then run Diagnostics.
 - **Probe times out** — see the diagnostics screen: it shows exactly which addresses/ports answered. Share the copied report when filing issues.
 
