@@ -12,18 +12,19 @@ package app.open360;
 public enum Tab {
     HOME,
     CAMERA,
+    GALLERY,
     MORE;
 
-    /** Stable index of this tab: {@code HOME=0}, {@code CAMERA=1}, {@code MORE=2}. */
+    /** Stable index of this tab: {@code HOME=0}, {@code CAMERA=1}, {@code GALLERY=2}, {@code MORE=3}. */
     public int index() {
         return ordinal();
     }
 
     /**
-     * Tab for a persisted index. Indices {@code 0..2} map to
-     * {@link #HOME}/{@link #CAMERA}/{@link #MORE}; any out-of-range
+     * Tab for a persisted index. Indices {@code 0..3} map to
+     * {@link #HOME}/{@link #CAMERA}/{@link #GALLERY}/{@link #MORE}; any out-of-range
      * (corrupt) value resolves to {@link #HOME} instead of throwing,
-     * so the result is always a valid tab in {@code 0..2}.
+     * so the result is always a valid tab in {@code 0..3}.
      */
     public static Tab fromIndex(int i) {
         Tab[] all = values();

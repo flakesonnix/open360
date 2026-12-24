@@ -21,7 +21,17 @@ public final class CameraNetwork {
     public static synchronized void adopt(ConnectivityManager connectivity,
                                           ConnectivityManager.NetworkCallback cb,
                                           Network n) {
+        // Re-adopting the callback already owned (e.g. onAvailable delivered
+        // twice for one request): releaseLocked() would unregister it and
+        // store a dead registration, tearing down the network being kept.
+        if (cb != null && cb == callback) {
+            network = n;
+            return;
+        }
         releaseLocked();
+        // Without both a registering manager and a callback there is
+        // nothing that keeps the network alive or can unregister later.
+        if (connectivity == null || cb == null) return;
         cm = connectivity;
         callback = cb;
         network = n;

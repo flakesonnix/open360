@@ -33,13 +33,22 @@ public final class MainActivity extends Activity {
         root.addView(Ui.caption(this, getString(R.string.home_subtitle)));
 
         String last = s.lastCameraName != null ? s.lastCameraName : s.lastCameraSsid;
+        View.OnClickListener demoClick = null;
+        if (!s.demoSeen) {
+            demoClick = v -> {
+                prefs.setDemoSeen(true);
+                Intent i = new Intent(this, ViewerActivity.class);
+                i.putExtra(ViewerActivity.EXTRA_DEMO, true);
+                startActivity(i);
+            };
+        }
         root.addView(HeroCardView.create(this, last, v -> {
             if (last != null) {
                 startActivity(new Intent(this, CameraActivity.class));
             } else {
                 startActivity(new Intent(this, SetupActivity.class));
             }
-        }));
+        }, v -> startActivity(new Intent(this, GalleryActivity.class)), demoClick));
 
         // ONE primary action: open your own file (always works, no camera needed)
         root.addView(Ui.caption(this, getString(R.string.home_open_hint)));
@@ -55,12 +64,6 @@ public final class MainActivity extends Activity {
         root.addView(open);
 
         if (!s.demoSeen) {
-            View.OnClickListener demoClick = v -> {
-                prefs.setDemoSeen(true);
-                Intent i = new Intent(this, ViewerActivity.class);
-                i.putExtra(ViewerActivity.EXTRA_DEMO, true);
-                startActivity(i);
-            };
             root.addView(Ui.textButton(this, getString(R.string.home_demo), demoClick));
         }
 

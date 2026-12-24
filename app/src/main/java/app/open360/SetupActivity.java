@@ -394,6 +394,12 @@ public final class SetupActivity extends Activity {
         content.addView(Ui.title(this, getString(R.string.pair_title)));
         content.addView(Ui.body(this, getString(R.string.pair_body)));
 
+        LinearLayout card = Ui.card(this);
+        TextView t = Ui.body(this, getString(R.string.pair_tutorial_step1));
+        t.setPadding(0, 0, 0, 0);
+        card.addView(t);
+        content.addView(card);
+
         pairStatus = Ui.status(this);
         content.addView(pairStatus);
 
@@ -527,11 +533,16 @@ public final class SetupActivity extends Activity {
             expandManual();
             setPairStatus(getString(R.string.pair_wifi_password_needed));
             if (pairPasswordField != null) {
-                pairPasswordField.requestFocus();
-                pairPasswordField.post(() -> {
+                // Container was GONE until expandManual() above: defer focus
+                // (and IME) so it runs after the visibility change, not in
+                // the same frame. Capture the field: showStep() may null it.
+                final EditText passwordField = pairPasswordField;
+                passwordField.post(() -> {
+                    if (pairPasswordField != passwordField || isDestroyed()) return;
+                    passwordField.requestFocus();
                     InputMethodManager imm = (InputMethodManager)
                         getSystemService(INPUT_METHOD_SERVICE);
-                    if (imm != null) imm.showSoftInput(pairPasswordField, 0);
+                    if (imm != null) imm.showSoftInput(passwordField, 0);
                 });
             }
             return;

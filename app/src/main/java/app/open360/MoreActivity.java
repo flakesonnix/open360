@@ -51,7 +51,11 @@ public final class MoreActivity extends Activity {
                 true, false, v -> startActivity(new Intent(this,
                     last != null ? CameraActivity.class : SetupActivity.class))),
             SettingsRows.row(this, "🔧", getString(R.string.diag_title), null,
-                true, false, v -> startActivity(new Intent(this, DiagnosticsActivity.class)))));
+                true, false, v -> startActivity(new Intent(this, DiagnosticsActivity.class))),
+            SettingsRows.row(this, "🖼", getString(R.string.tab_gallery), null,
+                true, false, v -> startActivity(new Intent(this, GalleryActivity.class))),
+            SettingsRows.row(this, "📟", getString(R.string.deviceinfo_title), null,
+                true, false, v -> startActivity(new Intent(this, DeviceInfoActivity.class)))));
 
         content.addView(Ui.sectionLabel(this, getString(R.string.settings_section_app)));
         // Demo only appears here once seen (on Home it is shown until first seen).

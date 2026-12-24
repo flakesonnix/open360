@@ -43,4 +43,26 @@ public final class GalleryLabelTest {
         assertFalse(GalleryLabel.downloadable("  "));
         assertTrue(GalleryLabel.downloadable("http://x"));
     }
+
+    @Test public void badgeRawPrecedenceForUppercaseInsvInspAndVideoExtensions() {
+        assertEquals("RAW", GalleryLabel.badge("clip.INSV"));
+        assertEquals("RAW", GalleryLabel.badge("photo.INSP"));
+        assertEquals("VIDEO", GalleryLabel.badge("clip.lrv"));
+        assertEquals("VIDEO", GalleryLabel.badge("clip.mov"));
+        assertEquals("FILE", GalleryLabel.badge("README"));
+    }
+
+    @Test public void sizeLabelHandlesNegativeAndLargeValues() {
+        assertEquals("—", GalleryLabel.sizeLabel(-100));
+        assertEquals("1024.0 MB", GalleryLabel.sizeLabel(1073741824L));
+    }
+
+    @Test public void downloadableRejectsWhitespaceOnlyUrl() {
+        assertFalse(GalleryLabel.downloadable(" \t\n "));
+    }
+
+    @Test public void displayNameStripsControlCharacters() {
+        assertEquals("ab.jpg", GalleryLabel.displayName("\001a\037b\177.jpg"));
+        assertEquals("ab.jpg", GalleryLabel.displayName("a\tb.jpg"));
+    }
 }

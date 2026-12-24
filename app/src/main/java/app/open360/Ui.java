@@ -13,6 +13,7 @@ import android.graphics.drawable.RippleDrawable;
 import android.graphics.drawable.StateListDrawable;
 import android.os.Build;
 import android.text.InputType;
+import android.text.TextUtils;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
@@ -266,6 +267,56 @@ public final class Ui {
         t.setLineSpacing(0, 1.15f);
         t.setPadding(0, 0, 0, dp(c, DesignTokens.SPACE_M_DP));
         return t;
+    }
+
+    /** Top app bar: optional 56dp back affordance + weighted single-line heading. */
+    public static LinearLayout topBar(Context c, String title, View.OnClickListener back) {
+        LinearLayout bar = new LinearLayout(c);
+        bar.setOrientation(LinearLayout.HORIZONTAL);
+        bar.setGravity(Gravity.CENTER_VERTICAL);
+        bar.setPadding(dp(c, 4), dp(c, 8), dp(c, 4), dp(c, 8));
+        bar.setLayoutParams(matchWrap(0, 8, c));
+        if (back != null) {
+            TextView backView = new TextView(c);
+            backView.setText("‹");
+            if (c.getResources().getConfiguration().getLayoutDirection()
+                    == View.LAYOUT_DIRECTION_RTL) {
+                // U+2039 has the Unicode Bidi_Mirrored property, so bidi
+                // layout mirrors it to U+203A at odd (RTL) embedding level.
+                backView.setTextDirection(View.TEXT_DIRECTION_RTL);
+            }
+            backView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 28f);
+            backView.setTextColor(text(c));
+            backView.setMinimumWidth(dp(c, 56));
+            backView.setMinimumHeight(dp(c, 56));
+            backView.setGravity(Gravity.CENTER);
+            backView.setClickable(true);
+            backView.setFocusable(true);
+            backView.setContentDescription(c.getString(R.string.common_back));
+            backView.setOnClickListener(back);
+            backView.setLayoutParams(new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+            bar.addView(backView);
+        } else {
+            View spacer = new View(c);
+            spacer.setLayoutParams(new LinearLayout.LayoutParams(
+                dp(c, 56), dp(c, 56)));
+            bar.addView(spacer);
+        }
+        TextView t = new TextView(c);
+        t.setText(title);
+        t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 20f);
+        t.setTypeface(Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD));
+        t.setTextColor(text(c));
+        t.setSingleLine(true);
+        t.setEllipsize(TextUtils.TruncateAt.END);
+        t.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
+        t.setPaddingRelative(dp(c, 4), 0, 0, 0);
+        t.setAccessibilityHeading(true);
+        t.setLayoutParams(new LinearLayout.LayoutParams(
+            0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        bar.addView(t);
+        return bar;
     }
 
     public static TextView heroTitle(Context c, String text) {

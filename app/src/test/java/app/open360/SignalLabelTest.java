@@ -2,6 +2,7 @@
 package app.open360;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
 
@@ -26,5 +27,19 @@ public final class SignalLabelTest {
     @Test public void barsOutOfRangeIsEmpty() {
         assertEquals("", SignalLabel.bars(99));
         assertEquals("", SignalLabel.bars(-1));
+    }
+
+    @Test public void levelMonotonicSweep() {
+        int prev = 0;
+        for (int rssi = -120; rssi <= 0; rssi += 10) {
+            int expected = rssi == 0 ? 0 : rssi >= -55 ? 3 : rssi >= -70 ? 2 : 1;
+            int level = SignalLabel.level(rssi);
+            assertEquals("rssi=" + rssi, expected, level);
+            assertEquals("bars length for level=" + level, level, SignalLabel.bars(level).length());
+            if (rssi != 0) {
+                assertTrue("level dropped at rssi=" + rssi, level >= prev);
+                prev = level;
+            }
+        }
     }
 }

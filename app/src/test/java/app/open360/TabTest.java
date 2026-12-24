@@ -6,10 +6,15 @@ import static org.junit.Assert.assertEquals;
 import org.junit.Test;
 
 public final class TabTest {
-    @Test public void indexOrderHomeCameraMore() {
+    @Test public void indexOrderHomeCameraGalleryMore() {
         assertEquals(0, Tab.HOME.index());
         assertEquals(1, Tab.CAMERA.index());
-        assertEquals(2, Tab.MORE.index());
+        assertEquals(2, Tab.GALLERY.index());
+        assertEquals(3, Tab.MORE.index());
+    }
+
+    @Test public void tabCountIsFour() {
+        assertEquals(4, Tab.values().length);
     }
 
     @Test public void fromIndexRoundTripAllValues() {

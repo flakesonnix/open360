@@ -77,6 +77,10 @@ public final class TabBarView {
                 iconRes = R.drawable.ic_tab_camera;
                 labelRes = R.string.tab_camera;
                 break;
+            case GALLERY:
+                iconRes = R.drawable.ic_tab_album;
+                labelRes = R.string.tab_gallery;
+                break;
             case MORE:
                 iconRes = R.drawable.ic_tab_more;
                 labelRes = R.string.home_more;
@@ -137,13 +141,16 @@ public final class TabBarView {
         text.setTextSize(TypedValue.COMPLEX_UNIT_SP, DesignTokens.TAB_LABEL_SP);
         text.setSingleLine(true);
         text.setEllipsize(TextUtils.TruncateAt.END);
+        text.setGravity(Gravity.CENTER_HORIZONTAL);
         text.setTextColor(tint);
         text.setTypeface(isSelected
             ? Typeface.create("sans-serif-medium", Typeface.NORMAL)
             : Typeface.create(Typeface.SANS_SERIF, Typeface.NORMAL));
         text.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
+        // MATCH_PARENT (not WRAP_CONTENT) bounds the label to its equal-weight
+        // tab cell, so END ellipsize engages on narrow screens / large font scales.
         LinearLayout.LayoutParams textLp = new LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         textLp.gravity = Gravity.CENTER_HORIZONTAL;
         text.setLayoutParams(textLp);
         container.addView(text);

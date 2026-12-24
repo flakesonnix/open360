@@ -13,6 +13,8 @@ public final class Nav {
         switch (t) {
             case CAMERA:
                 return CameraActivity.class;
+            case GALLERY:
+                return GalleryActivity.class;
             case MORE:
                 return MoreActivity.class;
             case HOME:

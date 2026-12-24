@@ -11,6 +11,7 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.text.TextUtils;
 import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.Surface;
@@ -212,6 +213,33 @@ public final class ViewerActivity extends Activity implements SphereRenderer.Lis
             chromeViews.add(topChip);
         }
 
+        if (!isDemo && uri != null) {
+            TextView titleChip = Ui.chip(this,
+                DownloadNames.sanitizeFileName(uri.getLastPathSegment()));
+            titleChip.setSingleLine(true);
+            titleChip.setEllipsize(TextUtils.TruncateAt.END);
+            FrameLayout.LayoutParams tp = new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            tp.gravity = Gravity.TOP | Gravity.CENTER_HORIZONTAL;
+            int m = Ui.dp(this, 12);
+            tp.setMargins(m, m, m, 0);
+            titleChip.setLayoutParams(tp);
+            root.addView(titleChip);
+            chromeViews.add(titleChip);
+        }
+
+        if (!isDemo && !rawDualFisheye) {
+            TextView badgeChip = Ui.chip(this, getString(R.string.viewer_badge_360));
+            FrameLayout.LayoutParams bdp = new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            bdp.gravity = Gravity.TOP | Gravity.START;
+            int m = Ui.dp(this, 12);
+            bdp.setMargins(m, m, m, m);
+            badgeChip.setLayoutParams(bdp);
+            root.addView(badgeChip);
+            chromeViews.add(badgeChip);
+        }
+
         // Persistent error above the controls bar (below-center, never under the pill).
         {
             FrameLayout.LayoutParams ep = new FrameLayout.LayoutParams(
@@ -357,7 +385,7 @@ public final class ViewerActivity extends Activity implements SphereRenderer.Lis
     }
 
     private void updateFovChip(float fov) {
-        if (fovChip != null) fovChip.setText(Math.round(fov) + "°");
+        if (fovChip != null) fovChip.setText(FovLabel.format(fov));
     }
 
     private void applyChromeVisibility() {

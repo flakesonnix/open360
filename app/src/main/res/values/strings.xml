@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Open360</string>
+    <string name="splash_tagline">Your 360° camera, in your pocket</string>
     <string name="setup_title">First setup</string>
     <string name="viewer_title">360° viewer</string>
     <string name="diag_title">Device info</string>
@@ -89,6 +90,7 @@
     <string name="pair_no_ble">This phone can\'t search by Bluetooth — type your camera\'s Wi-Fi name below instead.</string>
     <string name="pair_scan_failed">The search stopped unexpectedly — tap “Search for my camera” to try again.</string>
     <string name="pair_more_options">More options</string>
+    <string name="pair_tutorial_step1">On the camera: swipe down, open Settings, then Camera Info — and switch on Wi-Fi there.</string>
 
     <string name="test_title">Test picture</string>
     <string name="test_body">This is just an example picture made inside the app — no camera involved. Swipe with one finger to look around. Check that the horizon line and the join in the middle look smooth.</string>
@@ -112,6 +114,7 @@
     <string name="home_no_camera">No camera saved yet — tap here to connect one.</string>
     <string name="home_more">More</string>
     <string name="home_open_hint">Your own photos and videos — no camera needed.</string>
+    <string name="home_demo_cell">Demo</string>
 
     <string name="viewer_drag_hint">Swipe with one finger to look around • Pinch with two fingers to zoom</string>
     <string name="viewer_demo_moving">This picture moves by itself — touch it to take control.</string>
@@ -125,6 +128,7 @@
     <string name="viewer_error_generic">Playback didn\'t start — reopen the video or choose a different file.</string>
     <string name="viewer_error_none">No photo or video was opened — go back and choose a file.</string>
     <string name="viewer_raw_needs_stitch">This file comes from two lenses. Open360 can\'t join them into one 360° picture yet, so you see it as recorded. Pick the exported, joined version to view it properly.</string>
+    <string name="viewer_badge_360">360°</string>
 
     <string name="diag_intro">See whether this phone is on your camera\'s Wi-Fi and whether the camera answers. The address below is optional — leave it empty to search. Nothing leaves this Wi-Fi.</string>
     <string name="diag_ip_label">Camera address (only if you know it — leave empty and we will search)</string>
@@ -146,6 +150,7 @@
     <string name="about_legal_footer">Open360 is a free, open-source project made independently. It is not made by Insta360 and not approved by Insta360. “Insta360” is Insta360\'s trademark; we use the name only to say which cameras it is meant to work with. Compatibility is not guaranteed.</string>
     <string name="restart_confirm">Restart first setup? Your saved camera stays until you change it.</string>
     <string name="tab_home">Home</string>
+    <string name="tab_gallery">Album</string>
     <string name="tab_camera">Camera</string>
     <string name="tab_selected">selected</string>
     <string name="home_my_camera">My camera</string>
@@ -158,6 +163,19 @@
     <string name="diag_section_connection">Connection</string>
     <string name="diag_row_wifi">Wi-Fi</string>
     <string name="diag_row_camera">Camera</string>
+    <string name="gallery_title">Album</string>
+    <string name="gallery_empty">No photos or videos downloaded yet. Connect your camera, list its files, and tap one to download it here.</string>
+    <string name="gallery_permission_needed">Permission needed to show your downloaded photos and videos.</string>
+    <string name="gallery_permission_denied">Permission denied — you can open files with “Open a 360° photo or video” on the home screen.</string>
+    <string name="deviceinfo_title">Camera information</string>
+    <string name="deviceinfo_camera_section">Camera</string>
+    <string name="deviceinfo_connection">Connection</string>
+    <string name="deviceinfo_model">Model</string>
+    <string name="deviceinfo_manufacturer">Manufacturer</string>
+    <string name="deviceinfo_firmware">Firmware</string>
+    <string name="deviceinfo_battery">Battery</string>
+    <string name="deviceinfo_card">Memory card</string>
+    <string name="deviceinfo_not_connected_hint">Not loaded — connect in the Camera tab first, then reopen this page.</string>
     <string name="settings_title">Settings</string>
     <string name="settings_section_device">Device</string>
     <string name="settings_section_app">App</string>

@@ -51,4 +51,28 @@ public final class CameraModeStateTest {
         assertEquals(CameraModeState.Mode.PHOTO, CameraModeState.fromOsc(""));
         assertEquals(CameraModeState.Mode.PHOTO, CameraModeState.fromOsc("VIDEO"));
     }
+
+    @Test public void fromOscRoundTrip() {
+        for (CameraModeState.Mode mode : CameraModeState.Mode.values()) {
+            assertEquals(mode, CameraModeState.fromOsc(mode.osc()));
+        }
+    }
+
+    @Test public void nullModeTreatedAsPhoto() {
+        assertEquals(CameraModeState.Action.TAKE_PHOTO,
+                CameraModeState.shutterAction(false, null));
+        assertEquals(CameraModeState.Action.STOP_VIDEO,
+                CameraModeState.shutterAction(true, null));
+        assertEquals(CameraModeState.Phase.PHOTO_IDLE,
+                CameraModeState.phase(false, null));
+        assertEquals(CameraModeState.Phase.RECORDING,
+                CameraModeState.phase(true, null));
+    }
+
+    @Test public void stopFromPhotoMode() {
+        assertEquals(CameraModeState.Action.STOP_VIDEO,
+                CameraModeState.shutterAction(true, CameraModeState.Mode.PHOTO));
+        assertEquals(CameraModeState.Phase.RECORDING,
+                CameraModeState.phase(true, CameraModeState.Mode.PHOTO));
+    }
 }

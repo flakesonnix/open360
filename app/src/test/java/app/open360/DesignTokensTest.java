@@ -71,4 +71,41 @@ public final class DesignTokensTest {
         assertTrue("night secondary on surface", DesignTokens.contrastRatio(
             DesignTokens.NIGHT_TEXT_SECONDARY, DesignTokens.NIGHT_SURFACE) >= 4.5);
     }
+
+    @Test public void nightYellowTextButtonOnBlackContrast() {
+        assertTrue("yellow on black text button", DesignTokens.contrastRatio(
+            DesignTokens.NIGHT_TEXT_BUTTON, DesignTokens.NIGHT_WINDOW_BG) >= 4.5);
+    }
+
+    @Test public void blackOnYellowContrast() {
+        assertTrue("black on yellow", DesignTokens.contrastRatio(
+            DesignTokens.NIGHT_ON_PRIMARY, DesignTokens.NIGHT_PRIMARY) >= 7.0);
+    }
+
+    @Test public void whiteOnRecordContrast() {
+        assertTrue("white on record", DesignTokens.contrastRatio(
+            DesignTokens.ON_RECORD, DesignTokens.RECORD) >= 4.5);
+    }
+
+    @Test public void recordOnWindowNonTextContrast() {
+        assertTrue("record on window", DesignTokens.contrastRatio(
+            DesignTokens.RECORD, DesignTokens.NIGHT_WINDOW_BG) >= 3.0);
+    }
+
+    @Test public void nightTertiaryOnWindowContrast() {
+        assertTrue("night tertiary on window", DesignTokens.contrastRatio(
+            DesignTokens.NIGHT_TEXT_TERTIARY, DesignTokens.NIGHT_WINDOW_BG) >= 4.5);
+    }
+
+    @Test public void shutterTabSettingsTargetsAtLeast48dp() {
+        assertTrue(DesignTokens.SHUTTER_TOUCH_DP >= 48);
+        assertTrue(DesignTokens.TAB_BAR_MIN_HEIGHT_DP >= 48);
+        assertTrue(DesignTokens.SETTINGS_ROW_MIN_HEIGHT_DP >= 48);
+    }
+
+    @Test public void radiiOrdering() {
+        assertTrue(DesignTokens.RADIUS_BANNER_DP < DesignTokens.RADIUS_BUTTON_DP);
+        assertTrue(DesignTokens.RADIUS_BUTTON_DP < DesignTokens.RADIUS_CARD_DP);
+        assertTrue(DesignTokens.RADIUS_CARD_DP <= DesignTokens.RADIUS_PILL_DP);
+    }
 }

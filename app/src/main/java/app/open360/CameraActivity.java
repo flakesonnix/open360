@@ -99,6 +99,23 @@ public final class CameraActivity extends Activity {
         deviceCard.addView(ipField);
         connectBtn = Ui.secondaryButton(this, getString(R.string.camera_connect), v -> connect());
         deviceCard.addView(connectBtn);
+        LinearLayout deviceLinks = new LinearLayout(this);
+        deviceLinks.setOrientation(LinearLayout.HORIZONTAL);
+        LinearLayout.LayoutParams linksLp = new LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        linksLp.setMargins(0, Ui.dp(this, 4), 0, 0);
+        deviceLinks.setLayoutParams(linksLp);
+        Button diagBtn = Ui.textButton(this, getString(R.string.diag_title),
+            v -> startActivity(new Intent(this, DeviceInfoActivity.class)));
+        diagBtn.setLayoutParams(new LinearLayout.LayoutParams(0,
+            LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        deviceLinks.addView(diagBtn);
+        Button galleryBtn = Ui.textButton(this, getString(R.string.tab_gallery),
+            v -> startActivity(new Intent(this, GalleryActivity.class)));
+        galleryBtn.setLayoutParams(new LinearLayout.LayoutParams(0,
+            LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        deviceLinks.addView(galleryBtn);
+        deviceCard.addView(deviceLinks);
         root.addView(deviceCard);
 
         // Capture card: honest no-preview panel, local mode selector, shutter.

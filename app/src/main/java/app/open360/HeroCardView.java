@@ -18,7 +18,14 @@ public final class HeroCardView {
 
     public static LinearLayout create(Context c, String cameraNameOrNull,
                                       View.OnClickListener l) {
-        boolean saved = cameraNameOrNull != null && !cameraNameOrNull.trim().isEmpty();
+        return create(c, cameraNameOrNull, l, null, null);
+    }
+
+    public static LinearLayout create(Context c, String name,
+                                      View.OnClickListener cardClick,
+                                      View.OnClickListener albumClick,
+                                      View.OnClickListener demoClick) {
+        boolean saved = name != null && !name.trim().isEmpty();
         String eyebrowText = c.getString(R.string.home_my_camera);
         String statusText = saved
             ? c.getString(R.string.home_status_saved_unchecked) : null;
@@ -28,13 +35,13 @@ public final class HeroCardView {
         card.setBackground(Ui.ripple(c,
             Ui.rounded(c, Ui.surface(c), Ui.stroke(c), DesignTokens.RADIUS_CARD_DP),
             0x14000000, DesignTokens.RADIUS_CARD_DP));
-        if (l != null) {
+        if (cardClick != null) {
             card.setClickable(true);
             card.setFocusable(true);
-            card.setOnClickListener(l);
+            card.setOnClickListener(cardClick);
         }
         card.setContentDescription(saved
-            ? eyebrowText + ", " + cameraNameOrNull + ", " + statusText
+            ? eyebrowText + ", " + name + ", " + statusText
             : eyebrowText + ", " + noCameraText);
         // The card itself is the single a11y node; only descendants are hidden.
         card.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);
@@ -84,22 +91,22 @@ public final class HeroCardView {
         middle.setLayoutParams(middleLp);
         row.addView(middle);
 
-        TextView name = new TextView(c);
-        noHide(name);
-        name.setLayoutParams(new LinearLayout.LayoutParams(
+        TextView nameView = new TextView(c);
+        noHide(nameView);
+        nameView.setLayoutParams(new LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         if (saved) {
-            name.setText(cameraNameOrNull);
-            name.setTextSize(TypedValue.COMPLEX_UNIT_SP, 20f);
-            name.setTextColor(Ui.text(c));
-            name.setTypeface(Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD));
+            nameView.setText(name);
+            nameView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 20f);
+            nameView.setTextColor(Ui.text(c));
+            nameView.setTypeface(Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD));
         } else {
-            name.setText(noCameraText);
-            name.setTextSize(TypedValue.COMPLEX_UNIT_SP, 17f);
-            name.setTextColor(Ui.text2(c));
-            name.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+            nameView.setText(noCameraText);
+            nameView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 17f);
+            nameView.setTextColor(Ui.text2(c));
+            nameView.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         }
-        middle.addView(name);
+        middle.addView(nameView);
 
         if (saved) {
             LinearLayout statusRow = new LinearLayout(c);
@@ -151,7 +158,71 @@ public final class HeroCardView {
         }
         row.addView(trailing);
 
+        if (albumClick != null || demoClick != null) {
+            View divider = new View(c);
+            divider.setBackgroundColor(Ui.stroke(c));
+            LinearLayout.LayoutParams dividerLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(c, 1));
+            dividerLp.setMargins(0, Ui.dp(c, 12), 0, Ui.dp(c, 12));
+            divider.setLayoutParams(dividerLp);
+            card.addView(divider);
+
+            LinearLayout actionRow = new LinearLayout(c);
+            actionRow.setOrientation(LinearLayout.HORIZONTAL);
+            actionRow.setLayoutParams(new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+            card.addView(actionRow);
+
+            if (albumClick != null) {
+                actionRow.addView(actionCell(c, "🖼", 22f, false,
+                    R.string.tab_gallery, albumClick));
+            }
+            if (demoClick != null) {
+                actionRow.addView(actionCell(c, "▶", 20f, true,
+                    R.string.home_demo_cell, demoClick));
+            }
+        }
+
         return card;
+    }
+
+    private static LinearLayout actionCell(Context c, String glyphText, float glyphSp,
+                                           boolean tintGlyph, int labelRes,
+                                           View.OnClickListener listener) {
+        String label = c.getString(labelRes);
+
+        LinearLayout cell = new LinearLayout(c);
+        cell.setOrientation(LinearLayout.VERTICAL);
+        cell.setGravity(Gravity.CENTER);
+        cell.setPadding(0, Ui.dp(c, 10), 0, Ui.dp(c, 10));
+        cell.setClickable(true);
+        cell.setFocusable(true);
+        cell.setOnClickListener(listener);
+        cell.setContentDescription(label);
+        cell.setLayoutParams(new LinearLayout.LayoutParams(
+            0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+        TextView glyph = new TextView(c);
+        glyph.setText(glyphText);
+        glyph.setTextSize(TypedValue.COMPLEX_UNIT_SP, glyphSp);
+        if (tintGlyph) {
+            glyph.setTextColor(Ui.textButtonColor(c));
+        }
+        noHide(glyph);
+        glyph.setLayoutParams(new LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        cell.addView(glyph);
+
+        TextView labelView = new TextView(c);
+        labelView.setText(label);
+        labelView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
+        labelView.setTextColor(Ui.text2(c));
+        noHide(labelView);
+        labelView.setLayoutParams(new LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        cell.addView(labelView);
+
+        return cell;
     }
 
     private static void noHide(View v) {

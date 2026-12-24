@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Open360</string>
+    <string name="splash_tagline">Deine 360°-Kamera in der Hosentasche</string>
     <string name="setup_title">Ersteinrichtung</string>
     <string name="viewer_title">360° ansehen</string>
     <string name="diag_title">Geräteinfo</string>
@@ -69,6 +70,7 @@
     <string name="pair_scanning">Suche läuft… Kamera einschalten und in der Nähe bleiben.</string>
     <string name="pair_none">Keine Kamera gefunden. Ist sie an und im Kopplungs-Modus? Bleibe in der Nähe und tippe wieder auf „Nach meiner Kamera suchen“ — oder gib unten ihren WLAN-Namen ein.</string>
     <string name="pair_ssid_hint">Name vom Kamera-WLAN (steht am Display der Kamera)</string>
+    <string name="pair_tutorial_step1">An der Kamera: Wische nach unten, öffne die Einstellungen und dann „Kamera-Info“ — und schalte dort das WLAN ein.</string>
     <string name="pair_password_hint">Passwort vom Kamera-WLAN (falls dort gezeigt)</string>
     <string name="pair_bt_enable">Bluetooth einschalten</string>
     <string name="pair_auto_selected">Kamera gefunden: %1$s</string>
@@ -112,6 +114,7 @@
     <string name="home_no_camera">Noch keine Kamera gespeichert — hier antippen zum Verbinden.</string>
     <string name="home_more">Mehr</string>
     <string name="home_open_hint">Deine eigenen Fotos und Videos — ohne Kamera.</string>
+    <string name="home_demo_cell">Demo</string>
 
     <string name="viewer_drag_hint">Mit einem Finger wischen zum Umschauen • Mit zwei Fingern zoomen</string>
     <string name="viewer_demo_moving">Dieses Bild bewegt sich von selbst — tippe es an, um selbst zu steuern.</string>
@@ -125,6 +128,7 @@
     <string name="viewer_error_generic">Die Wiedergabe ist nicht gestartet — öffne das Video noch einmal oder wähle eine andere Datei.</string>
     <string name="viewer_error_none">Es wurde kein Foto oder Video geöffnet — gehe zurück und wähle eine Datei.</string>
     <string name="viewer_raw_needs_stitch">Diese Datei kommt von zwei Linsen. Open360 kann sie noch nicht zu einem 360°-Bild zusammenfügen, du siehst sie wie aufgenommen. Wähle die exportierte, zusammengefügte Version für die richtige Ansicht.</string>
+    <string name="viewer_badge_360">360°</string>
 
     <string name="diag_intro">Prüfe, ob dieses Handy im Kamera-WLAN ist und ob die Kamera antwortet. Die Adresse unten ist optional — leer lassen heißt suchen. Nichts verlässt dieses WLAN.</string>
     <string name="diag_ip_label">Kamera-Adresse (nur falls du sie kennst — leer lassen heißt: selbst suchen)</string>
@@ -147,7 +151,12 @@
     <string name="restart_confirm">Ersteinrichtung wiederholen? Die gespeicherte Kamera bleibt erhalten, bis du sie änderst.</string>
     <string name="tab_home">Start</string>
     <string name="tab_camera">Kamera</string>
+    <string name="tab_gallery">Album</string>
     <string name="tab_selected">ausgewählt</string>
+    <string name="gallery_title">Album</string>
+    <string name="gallery_empty">Noch keine heruntergeladenen Fotos oder Videos. Verbinde deine Kamera, liste ihre Dateien und tippe auf eine Datei, um sie hierher zu laden.</string>
+    <string name="gallery_permission_needed">Erlaubnis nötig, um deine heruntergeladenen Fotos und Videos zu zeigen.</string>
+    <string name="gallery_permission_denied">Erlaubnis verweigert — du kannst Dateien über „Eigenes 360°-Foto oder -Video öffnen“ auf dem Startbildschirm öffnen.</string>
     <string name="home_my_camera">Meine Kamera</string>
     <string name="home_status_saved_unchecked">Gespeichert · nicht geprüft</string>
     <string name="home_connect_cta">Verbinden</string>
@@ -158,6 +167,15 @@
     <string name="diag_section_connection">Verbindung</string>
     <string name="diag_row_wifi">WLAN</string>
     <string name="diag_row_camera">Kamera</string>
+    <string name="deviceinfo_title">Kamera-Informationen</string>
+    <string name="deviceinfo_camera_section">Kamera</string>
+    <string name="deviceinfo_connection">Verbindung</string>
+    <string name="deviceinfo_model">Modell</string>
+    <string name="deviceinfo_manufacturer">Hersteller</string>
+    <string name="deviceinfo_firmware">Firmware</string>
+    <string name="deviceinfo_battery">Akku</string>
+    <string name="deviceinfo_card">Speicherkarte</string>
+    <string name="deviceinfo_not_connected_hint">Nicht geladen — verbinde zuerst im Kamera-Tab und öffne diese Seite dann erneut.</string>
     <string name="settings_title">Einstellungen</string>
     <string name="settings_section_device">Gerät</string>
     <string name="settings_section_app">App</string>
