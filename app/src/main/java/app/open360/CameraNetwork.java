@@ -1,8 +1,13 @@
 // SPDX-License-Identifier: Apache-2.0
 package app.open360;
 
+import android.content.Context;
 import android.net.ConnectivityManager;
 import android.net.Network;
+import android.net.wifi.WifiManager;
+import android.net.wifi.WifiNetworkSuggestion;
+
+import java.util.Collections;
 
 /**
  * Owns the ephemeral camera-Wi-Fi network request across activities.
@@ -38,6 +43,23 @@ public final class CameraNetwork {
     }
 
     public static synchronized Network network() { return network; }
+
+    /**
+     * Suggest the camera AP (with passphrase) so Android auto-joins it in
+     * future without a dialog, after the user approves the suggestion once.
+     * Best-effort: failures are silent.
+     */
+    public static void suggest(Context c, String ssid, String pw) {
+        if (c == null || ssid == null || pw == null || pw.isEmpty()) return;
+        try {
+            WifiManager wm = (WifiManager) c.getApplicationContext()
+                .getSystemService(Context.WIFI_SERVICE);
+            if (wm == null) return;
+            WifiNetworkSuggestion s = new WifiNetworkSuggestion.Builder()
+                .setSsid(ssid).setWpa2Passphrase(pw).build();
+            wm.addNetworkSuggestions(Collections.singletonList(s));
+        } catch (Exception ignored) {}
+    }
 
     public static synchronized void release() { releaseLocked(); }
 

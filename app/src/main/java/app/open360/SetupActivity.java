@@ -523,6 +523,15 @@ public final class SetupActivity extends Activity {
         }
         if (pairSsidField != null) pairSsidField.setText(ssidGuess);
         String pw = pairPasswordField == null ? "" : pairPasswordField.getText().toString();
+        if (pw == null || pw.trim().isEmpty()) {
+            // Reuse the passphrase typed once before (same SSID) — automatic
+            // like the vendor app; only the first ever join needs typing.
+            Settings curPw = prefs.snapshot();
+            if (ssidGuess.equals(curPw.lastCameraSsid)
+                    && curPw.lastCameraWifiPassword != null) {
+                pw = curPw.lastCameraWifiPassword;
+            }
+        }
         // Android's join dialog cannot find a WPA2-secured AP when the
         // specifier carries no passphrase (verified on device: "No devices
         // found"), and we cannot read the camera's password without the
@@ -659,6 +668,10 @@ public final class SetupActivity extends Activity {
                 // so the camera screen can bind its OSC traffic to it.
                 CameraNetwork.adopt(connectivity, wifiCallback, network);
                 wifiCallback = null;
+                if (pw != null && !pw.trim().isEmpty()) {
+                    prefs.setLastCameraWifiPassword(pw);
+                    CameraNetwork.suggest(SetupActivity.this, ssidName, pw);
+                }
                 Settings cur = prefs.snapshot();
                 prefs.setLastCamera(ssidName, cur.lastCameraName, cur.lastManualIp);
                 runOnUiThread(() -> {

@@ -342,12 +342,17 @@ public final class CameraActivity extends Activity {
         }
     }
 
-    private void joinCameraWifiThenConnect(final String ssidName, final String ip) {
+    private void joinCameraWifiThenConnect(final String ssidName, final String ip, final String pw) {
         if (connectivity == null) { connectOsc(ip); return; }
         unregisterWifi();
         WifiNetworkSpecifier specifier;
         try {
-            specifier = new WifiNetworkSpecifier.Builder().setSsid(ssidName).build();
+            WifiNetworkSpecifier.Builder specBuilder =
+                new WifiNetworkSpecifier.Builder().setSsid(ssidName);
+            if (pw != null && !pw.trim().isEmpty()) {
+                specBuilder.setWpa2Passphrase(pw.trim());
+            }
+            specifier = specBuilder.build();
         } catch (IllegalArgumentException e) {
             connectOsc(ip);
             return;
@@ -363,6 +368,10 @@ public final class CameraActivity extends Activity {
                 CameraNetwork.adopt(connectivity, wifiCallback, network);
                 wifiCallback = null;
                 cameraNetwork = network;
+                if (pw != null && !pw.trim().isEmpty()) {
+                    prefs.setLastCameraWifiPassword(pw);
+                    CameraNetwork.suggest(CameraActivity.this, ssidName, pw);
+                }
                 wifiJoinInFlight = false;
                 runOnUiThread(() -> { if (!isDestroyed()) connectOsc(ip); });
             }
@@ -445,11 +454,14 @@ public final class CameraActivity extends Activity {
                 if (canRetryJoin) {
                     joinRetriedForConnect = true;
                     runOnUiThread(() -> { if (!isDestroyed()) {
-                        if (expected.endsWith(".OSC") || isSecuredWifi(expected)) {
+                        String storedPw = prefs.snapshot().lastCameraWifiPassword;
+                        boolean secured = expected.endsWith(".OSC") || isSecuredWifi(expected);
+                        if (secured && (storedPw == null || storedPw.isEmpty())) {
                             setStatus(wifiLine + "\n"
                                 + getString(R.string.camera_wifi_password_needed));
                         } else {
-                            joinCameraWifiThenConnect(expected, ip);
+                            joinCameraWifiThenConnect(expected, ip,
+                                storedPw == null ? "" : storedPw);
                         }
                     }});
                 } else {

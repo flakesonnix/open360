@@ -9,6 +9,10 @@ public final class Settings {
     public String lastCameraSsid;
     public String lastCameraName;
     public String lastManualIp;
+    // Camera Wi-Fi passphrase, stored ONLY after the user types it once
+    // (app-private prefs, backup disabled) so later joins are automatic
+    // like the vendor app. Never logged or shown.
+    public String lastCameraWifiPassword;
     public float defaultFovDeg = 85f;
 
     public static String clean(String s) {

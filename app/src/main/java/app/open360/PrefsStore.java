@@ -13,6 +13,7 @@ public final class PrefsStore {
     private static final String K_SSID = "last_camera_ssid";
     private static final String K_NAME = "last_camera_name";
     private static final String K_IP = "last_manual_ip";
+    private static final String K_WIFI_PW = "last_camera_wifi_password";
     private static final String K_FOV = "default_fov_deg";
 
     private final SharedPreferences prefs;
@@ -40,6 +41,7 @@ public final class PrefsStore {
         s.lastCameraSsid = Settings.clean(prefs.getString(K_SSID, null));
         s.lastCameraName = Settings.clean(prefs.getString(K_NAME, null));
         s.lastManualIp = Settings.clean(prefs.getString(K_IP, null));
+        s.lastCameraWifiPassword = Settings.clean(prefs.getString(K_WIFI_PW, null));
         float fov = prefs.getFloat(K_FOV, 85f);
         s.defaultFovDeg = Float.isNaN(fov) ? 85f : fov;
         return s;
@@ -55,6 +57,12 @@ public final class PrefsStore {
         putOrRemove(e, K_SSID, Settings.clean(ssid));
         putOrRemove(e, K_NAME, Settings.clean(name));
         putOrRemove(e, K_IP, Settings.clean(manualIp));
+        e.apply();
+    }
+
+    public void setLastCameraWifiPassword(String password) {
+        SharedPreferences.Editor e = prefs.edit();
+        putOrRemove(e, K_WIFI_PW, Settings.clean(password));
         e.apply();
     }
 

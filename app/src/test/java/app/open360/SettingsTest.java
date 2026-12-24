@@ -94,5 +94,14 @@ public final class SettingsTest {
         assertNull(s.lastCameraSsid);
         assertNull(s.lastCameraName);
         assertNull(s.lastManualIp);
+        assertNull(s.lastCameraWifiPassword);
+    }
+
+    @Test public void wifiPasswordFieldStoresCleanedValue() {
+        Settings s = new Settings();
+        s.lastCameraWifiPassword = Settings.clean(" secret1 ");
+        assertEquals("secret1", s.lastCameraWifiPassword);
+        s.lastCameraWifiPassword = Settings.clean("   ");
+        assertNull(s.lastCameraWifiPassword);
     }
 }
