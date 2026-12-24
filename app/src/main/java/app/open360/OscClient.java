@@ -1,11 +1,14 @@
 // SPDX-License-Identifier: Apache-2.0
 package app.open360;
 
+import android.net.Network;
+
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
 import java.io.BufferedReader;
+import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.io.OutputStream;
@@ -75,7 +78,7 @@ public final class OscClient {
         }
         HttpURLConnection conn = null;
         try {
-            conn = (HttpURLConnection) new URL(url).openConnection();
+            conn = openHttp(new URL(url));
             conn.setConnectTimeout(5000);
             conn.setReadTimeout(30000);
             conn.setInstanceFollowRedirects(true);
@@ -115,6 +118,16 @@ public final class OscClient {
     private final String baseUrl;
     private final Object reqLock = new Object();
     private long lastInfoMs = 0;
+    private volatile Network network;
+
+    /** Bind all traffic to a specific Network (ephemeral camera Wi-Fi). */
+    public void setNetwork(Network n) { network = n; }
+
+    private HttpURLConnection openHttp(URL u) throws IOException {
+        Network n = network;
+        return n != null ? (HttpURLConnection) n.openConnection(u)
+                         : (HttpURLConnection) u.openConnection();
+    }
 
     public OscClient(String ip, int port) {
         String clean = Settings.clean(ip);
@@ -297,7 +310,7 @@ public final class OscClient {
     private JSONObject request(String method, String path, JSONObject body) throws OscException {
         HttpURLConnection conn = null;
         try {
-            conn = (HttpURLConnection) new URL(baseUrl + path).openConnection();
+            conn = openHttp(new URL(baseUrl + path));
             conn.setConnectTimeout(3000);
             conn.setReadTimeout(15000);
             conn.setInstanceFollowRedirects(false);

@@ -68,7 +68,9 @@ public final class CameraActivity extends Activity {
     private volatile boolean busy = false;
     private ConnectivityManager connectivity;
     private ConnectivityManager.NetworkCallback wifiCallback;
+    private Network cameraNetwork;
     private volatile boolean wifiJoinInFlight = false;
+    private volatile boolean joinRetriedForConnect = false;
 
     @Override protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -213,6 +215,7 @@ public final class CameraActivity extends Activity {
     }
 
     @Override protected void onDestroy() {
+        CameraNetwork.release();
         unregisterWifi();
         exec.shutdownNow();
         super.onDestroy();
@@ -291,27 +294,13 @@ public final class CameraActivity extends Activity {
         if (wifiJoinInFlight) return;
         Settings cur = prefs.snapshot();
         prefs.setLastCamera(cur.lastCameraSsid, cur.lastCameraName, ip);
-        // Not on the saved camera Wi-Fi yet? Join it first (system dialog
-        // confirms), then connect over OSC — like tapping Connect in the
-        // vendor app. Passwords are never stored, so a protected AP that
-        // refuses the passwordless join falls back to the pairing manual entry.
-        String expected = cur.lastCameraSsid;
-        if (expected != null) {
-            ConnectionChecker.Snapshot snap = ConnectionChecker.check(this, expected);
-            if (snap.verdict != ConnectionChecker.Verdict.MATCH
-                    && snap.verdict != ConnectionChecker.Verdict.ANY_NETWORK) {
-                // Secured AP without a stored passphrase: Android's join
-                // dialog cannot find it (verified on device). Guide to the
-                // setup pairing step instead of a dead-end dialog.
-                if (isSecuredWifi(expected)) {
-                    setStatus(ConnectionChecker.describe(this, snap)
-                        + "\n" + getString(R.string.camera_wifi_password_needed));
-                    return;
-                }
-                joinCameraWifiThenConnect(expected, ip);
-                return;
-            }
-        }
+        // Always try OSC first: the SSID verdict is unreliable (UNKNOWN_SSID
+        // e.g. on networks joined by another app), and a working route to
+        // the camera needs no join at all. Only if OSC fails do we try to
+        // join the saved camera Wi-Fi once (see connectOsc catch), and for
+        // secured APs we guide to the setup password entry instead of the
+        // join dialog, which cannot find them without a passphrase.
+        joinRetriedForConnect = false;
         connectOsc(ip);
     }
 
@@ -320,8 +309,17 @@ public final class CameraActivity extends Activity {
         if (busy || wifiJoinInFlight) return;
         Settings s = prefs.snapshot();
         if (s.lastCameraSsid == null) return;
+        if (CameraNetwork.network() != null) {
+            cameraNetwork = CameraNetwork.network();
+            String ip0 = Settings.clean(ipField.getText().toString());
+            if (ip0 != null && ProbeTargets.isIpv4(ip0)) connectOsc(ip0);
+            return;
+        }
         ConnectionChecker.Snapshot snap = ConnectionChecker.check(this, s.lastCameraSsid);
-        if (snap.verdict == ConnectionChecker.Verdict.MATCH) {
+        // MATCH = known camera Wi-Fi. UNKNOWN_SSID = SSID unreadable (e.g.
+        // network joined by another app); try OSC anyway — it fails harmlessly.
+        if (snap.verdict == ConnectionChecker.Verdict.MATCH
+                || snap.verdict == ConnectionChecker.Verdict.UNKNOWN_SSID) {
             String ip = Settings.clean(ipField.getText().toString());
             if (ip != null && ProbeTargets.isIpv4(ip)) connectOsc(ip);
         }
@@ -344,7 +342,10 @@ public final class CameraActivity extends Activity {
             .build();
         wifiCallback = new ConnectivityManager.NetworkCallback() {
             @Override public void onAvailable(Network network) {
-                unregisterWifi();
+                // Keep the request alive and bind OSC traffic to this network.
+                CameraNetwork.adopt(connectivity, wifiCallback, network);
+                wifiCallback = null;
+                cameraNetwork = network;
                 wifiJoinInFlight = false;
                 runOnUiThread(() -> { if (!isDestroyed()) connectOsc(ip); });
             }
@@ -402,6 +403,8 @@ public final class CameraActivity extends Activity {
                 + (snap.gateway != null ? " • GW " + snap.gateway : "");
             try {
                 OscClient c = new OscClient(ip, 80);
+                Network bound = cameraNetwork != null ? cameraNetwork : CameraNetwork.network();
+                if (bound != null) c.setNetwork(bound);
                 OscClient.CameraInfo info = c.getInfo();
                 OscClient.OscState state = c.getState();
                 client.set(c);
@@ -418,7 +421,23 @@ public final class CameraActivity extends Activity {
                 setStatus(sb.toString().trim());
             } catch (OscClient.OscException e) {
                 client.set(null);
-                setStatus(wifiLine + "\n" + getString(R.string.camera_error_prefix, e.code, String.valueOf(e.getMessage())));
+                String expected = prefs.snapshot().lastCameraSsid;
+                boolean canRetryJoin = expected != null && !joinRetriedForConnect
+                    && snap.verdict != ConnectionChecker.Verdict.MATCH
+                    && snap.verdict != ConnectionChecker.Verdict.ANY_NETWORK;
+                if (canRetryJoin) {
+                    joinRetriedForConnect = true;
+                    runOnUiThread(() -> { if (!isDestroyed()) {
+                        if (expected.endsWith(".OSC") || isSecuredWifi(expected)) {
+                            setStatus(wifiLine + "\n"
+                                + getString(R.string.camera_wifi_password_needed));
+                        } else {
+                            joinCameraWifiThenConnect(expected, ip);
+                        }
+                    }});
+                } else {
+                    setStatus(wifiLine + "\n" + getString(R.string.camera_error_prefix, e.code, String.valueOf(e.getMessage())));
+                }
             }
         });
     }

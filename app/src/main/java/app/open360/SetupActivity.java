@@ -522,7 +522,8 @@ public final class SetupActivity extends Activity {
         // found"), and we cannot read the camera's password without the
         // vendor BLE auth protocol. So: secured AP + no typed password ->
         // skip the dead-end dialog, expand manual entry and focus password.
-        if ((pw == null || pw.trim().isEmpty()) && isSecuredWifi(ssidGuess)) {
+        if ((pw == null || pw.trim().isEmpty())
+                && (ssidGuess.endsWith(".OSC") || isSecuredWifi(ssidGuess))) {
             expandManual();
             setPairStatus(getString(R.string.pair_wifi_password_needed));
             if (pairPasswordField != null) {
@@ -643,7 +644,10 @@ public final class SetupActivity extends Activity {
             .build();
         wifiCallback = new ConnectivityManager.NetworkCallback() {
             @Override public void onAvailable(Network network) {
-                unregisterWifi();
+                // Keep the ephemeral network alive (owned by CameraNetwork)
+                // so the camera screen can bind its OSC traffic to it.
+                CameraNetwork.adopt(connectivity, wifiCallback, network);
+                wifiCallback = null;
                 Settings cur = prefs.snapshot();
                 prefs.setLastCamera(ssidName, cur.lastCameraName, cur.lastManualIp);
                 runOnUiThread(() -> {
