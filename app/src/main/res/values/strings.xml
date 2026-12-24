@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">PanoLite</string>
+    <string name="app_name">Open360</string>
     <string name="setup_title">First setup</string>
     <string name="viewer_title">360° viewer</string>
-    <string name="diag_title">Check camera connection</string>
+    <string name="diag_title">Device info</string>
     <string name="camera_title">Control your camera</string>
-    <string name="camera_intro">Take photos and videos from here. First join your camera\'s Wi-Fi in the main setup, then tap Connect. Verified on X5 (fw A3_1.14.21.523_build1): info, modes, capture. Downloads/preview not yet.</string>
+    <string name="camera_intro">Take photos and videos from here. First join your camera\'s Wi-Fi in the main setup, then tap Connect. Verified on X5 (fw A3_1.14.21.523_build1): info, modes, capture, file list and download. There is no live preview and no stitching yet.</string>
     <string name="camera_connect">Connect</string>
     <string name="camera_connected">Connected — you can take a picture or record a video now.</string>
     <string name="camera_not_connected">Not connected — join the camera\'s Wi-Fi, then tap Connect.</string>
@@ -20,12 +20,12 @@
     <string name="camera_capture_stopped">Recording stopped.</string>
     <string name="camera_capture_done_no_url">Picture taken on the camera — tap “Show files on camera” to see it.</string>
     <string name="camera_picture_done">Picture taken on the camera.</string>
-    <string name="camera_list_files">Show files on camera</string>
+    <string name="camera_list_files">Refresh files</string>
     <string name="camera_list_empty">No photos or videos listed yet — take one, then tap “Show files on camera” again.</string>
     <string name="camera_error_prefix">Error — %2$s</string>
-    <string name="camera_download_hint">Tap a file below to download it to DCIM/PanoLite.</string>
+    <string name="camera_download_hint">Tap a tile below to download the full file to DCIM/Open360. Icons only show the file type.</string>
     <string name="camera_downloading">Downloading… %1$s MB</string>
-    <string name="camera_download_done">Saved to DCIM/PanoLite: %1$s</string>
+    <string name="camera_download_done">Saved to DCIM/Open360: %1$s</string>
     <string name="camera_address_label">Camera address (only change if you know it)</string>
     <string name="home_camera_control">Control your camera</string>
     <string name="wifi_check_match">✓ Camera Wi-Fi connected: %1$s</string>
@@ -46,17 +46,17 @@
     <string name="setup_step_of">Step %1$d of %2$d</string>
     <string name="setup_skip">Skip setup</string>
 
-    <string name="welcome_title">Welcome to PanoLite</string>
+    <string name="welcome_title">Welcome to Open360</string>
     <string name="welcome_body">Look at photos and videos from your 360° camera right on your phone.\n• No account needed\n• Works offline — no cloud\n• Takes about a minute</string>
     <string name="welcome_cta">Get started</string>
 
     <string name="perm_title">Find your camera nearby</string>
-    <string name="perm_body">PanoLite searches for your camera over Bluetooth and Wi-Fi. Android will now ask you for permission — your location is never read or stored.</string>
+    <string name="perm_body">Open360 searches for your camera over Bluetooth and Wi-Fi. Android will now ask you for permission — your location is never read or stored.</string>
     <string name="perm_cta">Allow “Nearby devices”</string>
     <string name="perm_without">Not now</string>
     <string name="perm_footnote">Demo and opening your own files still work without permission. You can allow it later in system Settings.</string>
     <string name="perm_denied">Permission denied. Demo and opening files still work — allow it anytime in system Settings.</string>
-    <string name="perm_granted">Allowed — now PanoLite can scan for your camera.</string>
+    <string name="perm_granted">Allowed — now Open360 can scan for your camera.</string>
 
     <string name="source_title">Do you have your camera with you?</string>
     <string name="source_body">You can switch anytime. The demo needs no camera.</string>
@@ -78,10 +78,12 @@
     <string name="pair_join_wifi">Join camera Wi-Fi</string>
     <string name="pair_saved">Saved %1$s — you are ready to test the view.</string>
     <string name="pair_later">Connect later</string>
-    <string name="pair_diag">Check camera connection</string>
+    <string name="pair_diag">Device info &amp; connection check</string>
     <string name="pair_bt_off">Bluetooth is off — turn it on, then search again.</string>
     <string name="pair_wifi_denied">Couldn\'t join “%1$s” — check the name and password on the camera screen, stay close, and try again.</string>
     <string name="pair_wifi_requested">Join request sent — please confirm in the system dialog.</string>
+    <string name="pair_wifi_password_needed">Wi-Fi password needed — type the password shown on your camera screen, then tap “Join camera Wi-Fi”.</string>
+    <string name="camera_wifi_password_needed">Camera Wi-Fi needs a password — enter it once in the setup pairing step (More → Repeat first setup), then tap Connect again.</string>
     <string name="pair_manual_enter">Enter camera Wi-Fi manually instead</string>
     <string name="pair_ssid_required">Enter your camera\'s Wi-Fi name — it is shown on the camera screen.</string>
     <string name="pair_no_ble">This phone can\'t search by Bluetooth — type your camera\'s Wi-Fi name below instead.</string>
@@ -99,11 +101,11 @@
     <string name="done_skipped_body">Setup skipped. You can connect your camera anytime from the home screen.</string>
     <string name="done_cta">Let\'s go</string>
 
-    <string name="home_title">PanoLite</string>
+    <string name="home_title">Open360</string>
     <string name="home_subtitle">Lightweight • Open source • Local only</string>
     <string name="home_demo">Try the demo (no camera needed)</string>
     <string name="home_open_file">Open a 360° photo or video…</string>
-    <string name="home_camera">Check camera connection</string>
+    <string name="home_camera">Device info &amp; connection check</string>
     <string name="home_restart_setup">Repeat first setup</string>
     <string name="home_about">About &amp; privacy</string>
     <string name="home_last_camera">Saved camera: %1$s</string>
@@ -122,9 +124,9 @@
     <string name="viewer_error_codec">This video can\'t play on this phone. Try opening a photo instead, or go back and choose another video.</string>
     <string name="viewer_error_generic">Playback didn\'t start — reopen the video or choose a different file.</string>
     <string name="viewer_error_none">No photo or video was opened — go back and choose a file.</string>
-    <string name="viewer_raw_needs_stitch">This file comes from two lenses. PanoLite can\'t join them into one 360° picture yet, so you see it as recorded. Pick the exported, joined version to view it properly.</string>
+    <string name="viewer_raw_needs_stitch">This file comes from two lenses. Open360 can\'t join them into one 360° picture yet, so you see it as recorded. Pick the exported, joined version to view it properly.</string>
 
-    <string name="diag_intro">Checks whether your camera answers on this Wi-Fi. Nothing is sent to the internet — only to your camera. Not yet tested with a real camera, so the check can fail.</string>
+    <string name="diag_intro">See whether this phone is on your camera\'s Wi-Fi and whether the camera answers. The address below is optional — leave it empty to search. Nothing leaves this Wi-Fi.</string>
     <string name="diag_ip_label">Camera address (only if you know it — leave empty and we will search)</string>
     <string name="diag_ip_hint">Camera address (e.g. 192.168.42.1)</string>
     <string name="diag_ip_invalid">Please type an address like 192.168.42.1</string>
@@ -138,9 +140,34 @@
     <string name="diag_found_device">⚠ Something answered at %1$s, but it is not confirmed to be your camera.</string>
 
     <string name="about_offline_title">Works offline — private by design</string>
-    <string name="about_offline_body">• No account, no cloud, no ads, no tracking\n• Your files stay on this device — nothing is uploaded\n• PanoLite only talks to your camera, on its own Wi-Fi</string>
+    <string name="about_offline_body">• No account, no cloud, no ads, no tracking\n• Your files stay on this device — nothing is uploaded\n• Open360 only talks to your camera, on its own Wi-Fi</string>
     <string name="about_status_title">What works today</string>
-    <string name="about_status_body">Watching the demo and your own photos/videos works. Controlling a camera (info, modes, capturing) is verified on X5; downloads and preview are not finished yet. If something fails, use “Check camera connection” on the home screen.</string>
-    <string name="about_legal_footer">PanoLite is a free, open-source project made independently. It is not made by Insta360 and not approved by Insta360. “Insta360” is Insta360\'s trademark; we use the name only to say which cameras it is meant to work with. Compatibility is not guaranteed.</string>
+    <string name="about_status_body">Watching the demo and your own photos/videos works. Controlling a camera (info, modes, capturing, listing and downloading files) is verified on X5. There is no live preview and no stitching yet. If something fails, use “Device info” in More.</string>
+    <string name="about_legal_footer">Open360 is a free, open-source project made independently. It is not made by Insta360 and not approved by Insta360. “Insta360” is Insta360\'s trademark; we use the name only to say which cameras it is meant to work with. Compatibility is not guaranteed.</string>
     <string name="restart_confirm">Restart first setup? Your saved camera stays until you change it.</string>
+    <string name="tab_home">Home</string>
+    <string name="tab_camera">Camera</string>
+    <string name="tab_selected">selected</string>
+    <string name="home_my_camera">My camera</string>
+    <string name="home_status_saved_unchecked">Saved · Not checked</string>
+    <string name="home_connect_cta">Connect</string>
+    <string name="camera_no_preview">No live preview — framing is on the camera screen.</string>
+    <string name="camera_mode_label">Capture mode</string>
+    <string name="camera_gallery_loading">Loading files from camera…</string>
+    <string name="camera_files_heading">Files on camera</string>
+    <string name="diag_section_connection">Connection</string>
+    <string name="diag_row_wifi">Wi-Fi</string>
+    <string name="diag_row_camera">Camera</string>
+    <string name="settings_title">Settings</string>
+    <string name="settings_section_device">Device</string>
+    <string name="settings_section_app">App</string>
+    <string name="settings_permissions">Nearby devices</string>
+    <string name="settings_allowed">Allowed</string>
+    <string name="settings_not_allowed">Not allowed</string>
+    <string name="viewer_seek_description">Seek bar. Slide to choose a position in the video.</string>
+    <string name="viewer_fov_description">Zoom level</string>
+    <string name="pair_signal_strong">strong</string>
+    <string name="pair_signal_good">good</string>
+    <string name="pair_signal_weak">weak</string>
+    <string name="pair_last_connected">Last connected: %1$s</string>
 </resources>
