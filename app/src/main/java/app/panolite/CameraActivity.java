@@ -46,40 +46,40 @@ public final class CameraActivity extends Activity {
         root.addView(Ui.title(this, getString(R.string.camera_title)));
         root.addView(Ui.body(this, getString(R.string.camera_intro)));
 
-        ipField = new EditText(this);
-        ipField.setHint(R.string.diag_ip_hint);
+        root.addView(Ui.caption(this, getString(R.string.camera_address_label)));
+        ipField = Ui.field(this, R.string.diag_ip_hint);
         ipField.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
         ipField.setText(s.lastManualIp != null ? s.lastManualIp : "192.168.42.1");
         root.addView(ipField);
 
-        statusView = new TextView(this);
-        statusView.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
-        statusView.setTextSize(14);
-        statusView.setPadding(0, Ui.dp(this, 8), 0, Ui.dp(this, 8));
+        statusView = Ui.status(this);
+        statusView.setText(getString(R.string.camera_not_connected));
         root.addView(statusView);
 
-        connectBtn = Ui.button(this, getString(R.string.camera_connect), v -> connect());
+        connectBtn = Ui.primaryButton(this, getString(R.string.camera_connect), v -> connect());
         root.addView(connectBtn);
 
-        photoModeBtn = Ui.button(this, getString(R.string.camera_mode_photo), v -> setMode("image"));
+        photoModeBtn = Ui.secondaryButton(this, getString(R.string.camera_mode_photo), v -> setMode("image"));
         root.addView(photoModeBtn);
 
-        videoModeBtn = Ui.button(this, getString(R.string.camera_mode_video), v -> setMode("video"));
+        videoModeBtn = Ui.secondaryButton(this, getString(R.string.camera_mode_video), v -> setMode("video"));
         root.addView(videoModeBtn);
 
-        captureBtn = Ui.button(this, getString(R.string.camera_take_picture), v -> takePicture());
+        captureBtn = Ui.primaryButton(this, getString(R.string.camera_take_picture), v -> takePicture());
         root.addView(captureBtn);
 
-        videoCaptureBtn = Ui.button(this, getString(R.string.camera_start_capture), v -> onVideoCapturePressed());
+        videoCaptureBtn = Ui.secondaryButton(this, getString(R.string.camera_start_capture), v -> onVideoCapturePressed());
         root.addView(videoCaptureBtn);
 
-        listBtn = Ui.button(this, getString(R.string.camera_list_files), v -> listFiles());
+        listBtn = Ui.secondaryButton(this, getString(R.string.camera_list_files), v -> listFiles());
         root.addView(listBtn);
+
+        root.addView(Ui.textButton(this, getString(R.string.common_back), v -> finish()));
 
         setControlsEnabled(false);
 
-        ScrollView scroll = new ScrollView(this);
-        scroll.addView(root);
+        ScrollView scroll = Ui.scroll(this, root);
+        Ui.edgeToEdge(this, scroll);
         setContentView(scroll);
     }
 
@@ -178,7 +178,7 @@ public final class CameraActivity extends Activity {
                 OscClient.CommandResult r = c.takePicture();
                 String out = r.fileUrl != null ? r.fileUrl
                     : (r.fileUrls.isEmpty() ? getString(R.string.camera_capture_done_no_url) : r.fileUrls.get(0));
-                setStatus(getString(R.string.camera_picture_done, out));
+                setStatus(getString(R.string.camera_picture_done));
             } catch (OscClient.OscException e) {
                 setStatus(getString(R.string.camera_error_prefix, e.code, String.valueOf(e.getMessage())));
             }

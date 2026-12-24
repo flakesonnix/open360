@@ -10,12 +10,14 @@ import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.view.Gravity;
 import android.view.Surface;
 import android.view.View;
+import android.view.ViewGroup;
 import android.widget.Button;
+import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
-import android.widget.Toast;
 
 import java.io.InputStream;
 import java.util.Locale;
@@ -28,6 +30,11 @@ public final class ViewerActivity extends Activity implements SphereRenderer.Lis
     private SphereRenderer renderer;
     private MediaPlayer player;
     private Button playPauseBtn;
+    private TextView hintChip;
+    private TextView errorView;
+    private final Runnable hideHint = () -> {
+        if (hintChip != null) hintChip.setVisibility(View.GONE);
+    };
     private boolean isDemo;
     private boolean userTouched = false;
     private final Handler handler = new Handler(Looper.getMainLooper());
@@ -49,8 +56,13 @@ public final class ViewerActivity extends Activity implements SphereRenderer.Lis
 
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
+        root.setBackgroundColor(Ui.windowBg(this));
 
-        if (isDemo) root.addView(Ui.banner(this, getString(R.string.demo_banner)));
+        // Panorama fills the screen; banner + hint float over it as chips.
+        FrameLayout frame = new FrameLayout(this);
+        frame.setLayoutParams(new LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+        root.addView(frame);
 
         // Raw dual-fisheye containers (X5 .insv/.insp) are not equirectangular:
         // detect by sniffed display name / uri path and label honestly.
@@ -59,11 +71,12 @@ public final class ViewerActivity extends Activity implements SphereRenderer.Lis
             String p = String.valueOf(uri).toLowerCase(Locale.ROOT);
             rawDualFisheye = p.contains(".insv") || p.contains(".insp");
         }
-        if (rawDualFisheye) root.addView(Ui.banner(this, getString(R.string.viewer_raw_needs_stitch)));
 
-        TextView hint = Ui.body(this, getString(R.string.viewer_drag_hint));
-        hint.setPadding(Ui.dp(this, 12), Ui.dp(this, 8), Ui.dp(this, 12), Ui.dp(this, 8));
-        root.addView(hint);
+        // Persistent error bar (replaces vanishing Toasts), hidden until needed.
+        errorView = Ui.banner(this, "", true);
+        errorView.setVisibility(View.GONE);
+        errorView.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_ASSERTIVE);
+        root.addView(errorView);
 
         boolean isVideo = false;
         if (!isDemo && uri != null) {
@@ -85,7 +98,8 @@ public final class ViewerActivity extends Activity implements SphereRenderer.Lis
         } else {
             Bitmap bmp = decodeSampled(uri);
             if (bmp == null) {
-                Toast.makeText(this, R.string.viewer_error_file, Toast.LENGTH_LONG).show();
+                // Never silently substitute: say so persistently, show example only as fallback.
+                showError(uri == null ? R.string.viewer_error_none : R.string.viewer_error_file_example);
                 bmp = SamplePano.generate();
                 if (uri != null) isDemo = false; // still show something honest: fall through as bitmap
             }
@@ -97,25 +111,79 @@ public final class ViewerActivity extends Activity implements SphereRenderer.Lis
         }
 
         sphereView = new SphereView(this, renderer);
-        sphereView.setLayoutParams(new LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
-        sphereView.setOnTouchListener((v, e) -> { userTouched = true; return false; });
-        root.addView(sphereView);
+        sphereView.setLayoutParams(new FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        sphereView.setOnTouchListener((v, e) -> {
+            userTouched = true;
+            handler.removeCallbacks(hideHint);
+            if (hintChip != null) hintChip.setVisibility(View.GONE);
+            return false;
+        });
+        frame.addView(sphereView);
 
-        if (isVideo) {
-            playPauseBtn = Ui.button(this, getString(R.string.viewer_pause), v -> togglePlay());
-            root.addView(playPauseBtn);
+        // Overlay chips (added after the GL surface so they draw on top)
+        if (isDemo || rawDualFisheye) {
+            TextView chip = Ui.banner(this, getString(isDemo
+                ? R.string.demo_banner : R.string.viewer_raw_needs_stitch), !isDemo);
+            FrameLayout.LayoutParams cp = new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            cp.gravity = Gravity.TOP | Gravity.START;
+            int m = Ui.dp(this, 12);
+            cp.setMargins(m, m, m, m);
+            chip.setLayoutParams(cp);
+            frame.addView(chip);
         }
-        Button reset = Ui.button(this, getString(R.string.viewer_reset), v -> {
+        hintChip = Ui.chip(this, getString(isDemo
+            ? R.string.viewer_demo_moving : R.string.viewer_drag_hint));
+        FrameLayout.LayoutParams hp = new FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        hp.gravity = Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL;
+        int hm = Ui.dp(this, 16);
+        hp.setMargins(hm, hm, hm, hm + Ui.dp(this, 8));
+        hintChip.setLayoutParams(hp);
+        frame.addView(hintChip);
+        handler.postDelayed(hideHint, 3500);
+
+        // Controls row: Play/Pause + Back-to-start side by side
+        LinearLayout controls = new LinearLayout(this);
+        controls.setOrientation(LinearLayout.HORIZONTAL);
+        int cm = Ui.dp(this, 8);
+        controls.setPadding(cm, 0, cm, 0);
+        if (isVideo) {
+            playPauseBtn = Ui.primaryButton(this, getString(R.string.viewer_pause), v -> togglePlay());
+            LinearLayout.LayoutParams pp = new LinearLayout.LayoutParams(0,
+                ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+            pp.setMargins(Ui.dp(this, 4), 0, Ui.dp(this, 4), 0);
+            playPauseBtn.setLayoutParams(pp);
+            controls.addView(playPauseBtn);
+        }
+        Button reset = Ui.secondaryButton(this, getString(R.string.viewer_reset), v -> {
             sphereView.resetView();
             userTouched = false;
             handler.removeCallbacks(autoRotate);
             if (isDemo) handler.post(autoRotate);
         });
-        root.addView(reset);
+        LinearLayout.LayoutParams rp = new LinearLayout.LayoutParams(0,
+            ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        rp.setMargins(Ui.dp(this, 4), 0, Ui.dp(this, 4), 0);
+        reset.setLayoutParams(rp);
+        controls.addView(reset);
+        root.addView(controls);
 
+        root.addView(Ui.textButton(this, getString(R.string.common_back), v -> finish()));
+
+        Ui.edgeToEdge(this, root);
         setContentView(root);
         // autoRotate is started in onResume only (posting here too would double it)
+    }
+
+    /** Persistent error bar (assertive live region) — never a vanishing Toast alone. */
+    private void showError(int resId) {
+        if (errorView == null) return;
+        runOnUiThread(() -> {
+            errorView.setText(resId);
+            errorView.setVisibility(View.VISIBLE);
+        });
     }
 
     private Bitmap decodeSampled(Uri uri) {
@@ -157,12 +225,12 @@ public final class ViewerActivity extends Activity implements SphereRenderer.Lis
                     if (playPauseBtn != null) playPauseBtn.setText(R.string.viewer_pause);
                 });
                 player.setOnErrorListener((mp, what, extra) -> {
-                    Toast.makeText(ViewerActivity.this, R.string.viewer_error_codec, Toast.LENGTH_LONG).show();
+                    showError(R.string.viewer_error_codec);
                     return true;
                 });
                 player.prepareAsync();
             } catch (Exception e) {
-                Toast.makeText(ViewerActivity.this, R.string.viewer_error_generic, Toast.LENGTH_LONG).show();
+                showError(R.string.viewer_error_generic);
             }
         });
     }
@@ -186,7 +254,10 @@ public final class ViewerActivity extends Activity implements SphereRenderer.Lis
         super.onPause();
         handler.removeCallbacks(autoRotate);
         if (sphereView != null) sphereView.onPause();
-        if (player != null && player.isPlaying()) player.pause();
+        if (player != null && player.isPlaying()) {
+            player.pause();
+            if (playPauseBtn != null) playPauseBtn.setText(R.string.viewer_play);
+        }
     }
 
     @Override protected void onResume() {
@@ -197,6 +268,7 @@ public final class ViewerActivity extends Activity implements SphereRenderer.Lis
     }
 
     @Override protected void onDestroy() {
+        handler.removeCallbacks(hideHint);
         handler.removeCallbacks(autoRotate);
         if (player != null) { try { player.release(); } catch (Exception ignored) {} player = null; }
         super.onDestroy();

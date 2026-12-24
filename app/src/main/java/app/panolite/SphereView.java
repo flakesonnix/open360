@@ -3,6 +3,7 @@ package app.panolite;
 
 import android.content.Context;
 import android.opengl.GLSurfaceView;
+import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.ScaleGestureDetector;
 
@@ -51,6 +52,33 @@ public final class SphereView extends GLSurfaceView {
     @Override
     public boolean performClick() {
         return super.performClick();
+    }
+
+    /** Keyboard/DPAD panning for users who cannot drag (arrows = 15°, +/- = zoom). */
+    @Override public boolean onKeyDown(int keyCode, KeyEvent event) {
+        float step = (float) Math.toRadians(15.0);
+        switch (keyCode) {
+            case KeyEvent.KEYCODE_DPAD_LEFT:
+                renderer.yaw = Matrix.wrapPi(renderer.yaw + step); break;
+            case KeyEvent.KEYCODE_DPAD_RIGHT:
+                renderer.yaw = Matrix.wrapPi(renderer.yaw - step); break;
+            case KeyEvent.KEYCODE_DPAD_UP:
+                renderer.pitch = Math.max(-MAX_PITCH, Math.min(MAX_PITCH, renderer.pitch + step)); break;
+            case KeyEvent.KEYCODE_DPAD_DOWN:
+                renderer.pitch = Math.max(-MAX_PITCH, Math.min(MAX_PITCH, renderer.pitch - step)); break;
+            case KeyEvent.KEYCODE_PLUS:
+            case KeyEvent.KEYCODE_NUMPAD_ADD:
+                setFov(renderer.fovYDeg * 0.85f);
+                return true;
+            case KeyEvent.KEYCODE_MINUS:
+            case KeyEvent.KEYCODE_NUMPAD_SUBTRACT:
+                setFov(renderer.fovYDeg * 1.18f);
+                return true;
+            default:
+                return super.onKeyDown(keyCode, event);
+        }
+        requestRender();
+        return true;
     }
 
     @Override

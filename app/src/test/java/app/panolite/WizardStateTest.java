@@ -84,6 +84,33 @@ public final class WizardStateTest {
         }
     }
 
+    @Test public void progressCameraPathIsSixStepsMonotonic() {
+        WizardState w = new WizardState(0);
+        assertEquals(6, w.progressTotal());
+        assertEquals(1, w.progressShown());
+        float prev = 0f;
+        for (int i = 0; i < WizardState.Step.values().length; i++) {
+            WizardState s = new WizardState(i);
+            assertEquals(i + 1, s.progressShown());
+            assertTrue(s.progressFraction() >= prev);
+            prev = s.progressFraction();
+        }
+        assertEquals(1.0f, new WizardState(5).progressFraction(), 0.001f);
+    }
+
+    @Test public void progressDemoPathSkipsPairing() {
+        WizardState w = new WizardState(2); // SOURCE
+        w.setSource(WizardState.Source.DEMO);
+        assertEquals(6, w.progressTotal()); // path not known until TEST/DONE
+        w.goTo(WizardState.Step.TEST);
+        assertEquals(5, w.progressTotal());
+        assertEquals(4, w.progressShown());
+        w.next(); // DONE
+        assertEquals(5, w.progressTotal());
+        assertEquals(5, w.progressShown());
+        assertEquals(1.0f, w.progressFraction(), 0.001f);
+    }
+
     @Test public void canSkipTrueEverywhereExceptDone() {
         for (WizardState.Step s : WizardState.Step.values()) {
             WizardState w = new WizardState(s.ordinal());

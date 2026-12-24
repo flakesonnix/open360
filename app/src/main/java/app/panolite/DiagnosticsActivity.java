@@ -16,6 +16,7 @@ import android.net.NetworkCapabilities;
 import android.net.wifi.WifiManager;
 import android.os.Bundle;
 import android.text.InputType;
+import android.view.View;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.LinearLayout;
@@ -39,8 +40,14 @@ import java.util.concurrent.Executors;
 public final class DiagnosticsActivity extends Activity {
     private PrefsStore prefs;
     private TextView reportView;
+    private TextView lampWifi;
+    private TextView lampCamera;
     private EditText ipField;
     private Button probeBtn;
+    private Button detailsBtn;
+    private LinearLayout detailsBox;
+    private boolean detailsOpen = false;
+    private volatile boolean oscIdentitySeen = false;
     private final ExecutorService exec = Executors.newSingleThreadExecutor();
     private volatile boolean probing = false;
 
@@ -53,16 +60,44 @@ public final class DiagnosticsActivity extends Activity {
         root.addView(Ui.title(this, getString(R.string.diag_title)));
         root.addView(Ui.body(this, getString(R.string.diag_intro)));
 
-        ipField = new EditText(this);
-        ipField.setHint(R.string.diag_ip_hint);
+        // Plain-language lamps first; the verbatim log stays below under "Technical details".
+        lampWifi = Ui.status(this);
+        root.addView(lampWifi);
+        lampCamera = Ui.status(this);
+        lampCamera.setText("— " + getString(R.string.diag_not_checked));
+        lampCamera.setTextColor(Ui.text2(this));
+        root.addView(lampCamera);
+        refreshWifiLamp();
+
+        root.addView(Ui.caption(this, getString(R.string.diag_ip_label)));
+        ipField = Ui.field(this, R.string.diag_ip_hint);
         ipField.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
         if (s.lastManualIp != null) ipField.setText(s.lastManualIp);
         root.addView(ipField);
 
-        probeBtn = Ui.button(this, getString(R.string.diag_probe), v -> startProbe());
+        probeBtn = Ui.primaryButton(this, getString(R.string.diag_probe), v -> startProbe());
         root.addView(probeBtn);
 
-        Button copyBtn = Ui.button(this, getString(R.string.common_copy_report), v -> {
+        detailsBtn = Ui.textButton(this, getString(R.string.diag_details) + " ▸", v -> {
+            detailsOpen = !detailsOpen;
+            detailsBox.setVisibility(detailsOpen ? View.VISIBLE : View.GONE);
+            detailsBtn.setText(getString(R.string.diag_details) + (detailsOpen ? " ▾" : " ▸"));
+        });
+        root.addView(detailsBtn);
+
+        detailsBox = new LinearLayout(this);
+        detailsBox.setOrientation(LinearLayout.VERTICAL);
+        detailsBox.setVisibility(View.GONE);
+        reportView = new TextView(this);
+        reportView.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 14f);
+        reportView.setTextColor(Ui.text(this));
+        reportView.setTextIsSelectable(true);
+        reportView.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        detailsBox.addView(reportView);
+        root.addView(detailsBox);
+        reportView.setText(radioSummary());
+
+        Button copyBtn = Ui.secondaryButton(this, getString(R.string.common_copy_report), v -> {
             ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
             if (cm != null) {
                 cm.setPrimaryClip(ClipData.newPlainText("panolite-diagnostics", reportView.getText()));
@@ -71,20 +106,35 @@ public final class DiagnosticsActivity extends Activity {
         });
         root.addView(copyBtn);
 
-        reportView = new TextView(this);
-        reportView.setTextSize(13);
-        reportView.setTextIsSelectable(true);
-        root.addView(reportView);
-        reportView.setText(radioSummary());
+        root.addView(Ui.textButton(this, getString(R.string.common_back), v -> finish()));
 
-        ScrollView scroll = new ScrollView(this);
-        scroll.addView(root);
+        ScrollView scroll = Ui.scroll(this, root);
+        Ui.edgeToEdge(this, scroll);
         setContentView(scroll);
     }
 
     @Override protected void onDestroy() {
         exec.shutdownNow();
         super.onDestroy();
+    }
+
+    /** Camera-Wi-Fi verdict as one lamp (symbol + words + color, never color alone). */
+    private void refreshWifiLamp() {
+        ConnectionChecker.Snapshot snap = ConnectionChecker.check(this, prefs.snapshot().lastCameraSsid);
+        lampWifi.setText(ConnectionChecker.describe(this, snap));
+        switch (snap.verdict) {
+            case MATCH:
+            case ANY_NETWORK:
+                lampWifi.setTextColor(Ui.success(this));
+                break;
+            case MISMATCH:
+            case UNKNOWN_SSID:
+                lampWifi.setTextColor(Ui.warningText(this));
+                break;
+            default:
+                lampWifi.setTextColor(Ui.errorText(this));
+                break;
+        }
     }
 
     private String radioSummary() {
@@ -151,36 +201,67 @@ public final class DiagnosticsActivity extends Activity {
             prefs.setLastCamera(prev.lastCameraSsid, prev.lastCameraName, manual);
         }
         probing = true;
+        oscIdentitySeen = false;
         probeBtn.setText(R.string.diag_probing);
+        lampCamera.setText("… " + getString(R.string.diag_probing));
+        lampCamera.setTextColor(Ui.text2(this));
         final String base = radioSummary();
         exec.execute(() -> {
             StringBuilder sb = new StringBuilder(base);
             List<String> targets = ProbeTargets.targets(manual, gatewayIp());
             boolean anyOpen = false;
+            String firstResponder = null;
             for (String ip : targets) {
                 sb.append("\n== ").append(ip).append(" ==\n");
                 for (int port : ProbeTargets.CANDIDATE_PORTS) {
                     String r = probeTcp(ip, port);
                     sb.append("tcp/").append(port).append(' ').append(r).append('\n');
-                    if (r.startsWith("open")) anyOpen = true;
+                    if (r.startsWith("open")) {
+                        anyOpen = true;
+                        if (firstResponder == null) firstResponder = ip;
+                    }
                 }
                 String http = probeHttp(ip);
                 if (http != null) {
                     sb.append(http).append('\n');
-                    if (!http.contains("blocked")) anyOpen = true;
+                    if (!http.contains("blocked")) {
+                        anyOpen = true;
+                        if (firstResponder == null) firstResponder = ip;
+                    }
                 }
                 String osc = probeOscInfo(ip);
                 if (osc != null) {
                     sb.append(osc).append('\n');
-                    if (!osc.contains("blocked")) anyOpen = true;
+                    if (!osc.contains("blocked")) {
+                        anyOpen = true;
+                        if (firstResponder == null) firstResponder = ip;
+                    }
                 }
             }
             if (!anyOpen) sb.append('\n').append(getString(R.string.diag_timeout)).append('\n');
             final String out = sb.toString();
+            // Plain verdict for the lamp; the verbatim log above stays untouched below.
+            final String lampText;
+            final int lampKind; // 0 ok, 1 warn, 2 err
+            if (oscIdentitySeen) {
+                lampText = getString(R.string.diag_found);
+                lampKind = 0;
+            } else if (anyOpen) {
+                lampText = getString(R.string.diag_found_device,
+                    firstResponder != null ? firstResponder : "?");
+                lampKind = 1;
+            } else {
+                lampText = "✗ " + getString(R.string.diag_timeout);
+                lampKind = 2;
+            }
             runOnUiThread(() -> {
                 reportView.setText(out);
                 probeBtn.setText(R.string.diag_probe);
                 probing = false;
+                refreshWifiLamp();
+                lampCamera.setText(lampText);
+                lampCamera.setTextColor(lampKind == 0 ? Ui.success(this)
+                    : lampKind == 1 ? Ui.warningText(this) : Ui.errorText(this));
             });
         });
     }
@@ -202,7 +283,7 @@ public final class DiagnosticsActivity extends Activity {
      * manufacturer/model identity fields are extracted; serialNumber and any
      * other fields are never shown or copied.
      */
-    private static String probeOscInfo(String ip) {
+    private String probeOscInfo(String ip) {
         HttpURLConnection conn = null;
         try {
             conn = (HttpURLConnection) new URL("http://" + ip + "/osc/info").openConnection();
@@ -221,7 +302,7 @@ public final class DiagnosticsActivity extends Activity {
                 while (body.length() < 8192 && (n = r.read(buf)) != -1) body.append(buf, 0, n);
             }
             String identity = OscInfoParser.identitySummary(body.toString());
-            if (identity != null) return identity;
+            if (identity != null) { oscIdentitySeen = true; return identity; }
             return "osc GET /osc/info -> " + code + " (no OSC identity fields)";
         } catch (Exception e) {
             if (e.getMessage() != null && e.getMessage().contains("leartext")) {

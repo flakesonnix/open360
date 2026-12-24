@@ -7,6 +7,9 @@ import android.app.Activity;
 import android.bluetooth.BluetoothAdapter;
 import android.bluetooth.BluetoothManager;
 import android.content.Intent;
+import android.graphics.Color;
+import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
 import android.net.ConnectivityManager;
 import android.net.Network;
 import android.net.NetworkCapabilities;
@@ -15,12 +18,18 @@ import android.net.wifi.WifiNetworkSpecifier;
 import android.os.Build;
 import android.os.Bundle;
 import android.text.InputType;
+import android.view.Gravity;
+import android.view.KeyEvent;
 import android.view.View;
-import android.widget.ArrayAdapter;
+import android.view.ViewGroup;
+import android.view.inputmethod.EditorInfo;
+import android.view.inputmethod.InputMethodManager;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.LinearLayout;
-import android.widget.ListView;
+import android.widget.ProgressBar;
+import android.widget.RadioButton;
+import android.widget.RadioGroup;
 import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -32,7 +41,8 @@ import java.util.List;
  * First-setup wizard: welcome -> permissions -> source -> pairing -> test -> done.
  * Pairing is automatic-first: entering the step starts a BLE scan when possible,
  * a single camera-like result is auto-selected, and Wi-Fi join advances on success.
- * Skippable and resumable at every step.
+ * Skippable and resumable at every step. Progress header and Back/Skip footer are
+ * fixed outside the scrollable step content.
  */
 public final class SetupActivity extends Activity {
     private static final int REQ_PERMS = 42;
@@ -42,12 +52,21 @@ public final class SetupActivity extends Activity {
     private PrefsStore prefs;
     private WizardState state;
     private LinearLayout content;
+    private LinearLayout footerRow;
+    private LinearLayout footerBox;
+    private TextView progressLabel;
+    private ProgressBar progressBar;
     private BleScan bleScan;
-    private ArrayAdapter<BleScan.Device> pairAdapter;
     private TextView pairStatus;
     private TextView pairWifiStatus;
     private Button pairScanBtn;
+    private Button testOpenBtn;
     private EditText pairSsidField;
+    private EditText pairPasswordField;
+    private Button pairJoinBtn;
+    private LinearLayout pairManual;
+    private Button pairManualToggle;
+    private LinearLayout pairDevices;
     private List<BleScan.Device> lastScanDevices = new ArrayList<>();
     private boolean permFromPairing = false;
     private ConnectivityManager.NetworkCallback wifiCallback;
@@ -61,9 +80,50 @@ public final class SetupActivity extends Activity {
         connectivity = (ConnectivityManager) getSystemService(CONNECTIVITY_SERVICE);
 
         content = Ui.screen(this);
-        ScrollView scroll = new ScrollView(this);
-        scroll.addView(content);
-        setContentView(scroll);
+        ScrollView scroll = Ui.scroll(this, content);
+        scroll.setLayoutParams(new LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+
+        // Fixed progress header
+        LinearLayout header = new LinearLayout(this);
+        header.setOrientation(LinearLayout.VERTICAL);
+        header.setBackgroundColor(Ui.windowBg(this));
+        int hp = Ui.dp(this, DesignTokens.PAD_H_DP);
+        header.setPadding(hp, Ui.dp(this, 16), hp, Ui.dp(this, 4));
+        progressLabel = new TextView(this);
+        progressLabel.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, DesignTokens.CAPTION_SP);
+        progressLabel.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        progressLabel.setTextColor(Ui.text3(this));
+        progressLabel.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        LinearLayout.LayoutParams llp = new LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        llp.setMargins(0, 0, 0, Ui.dp(this, 6));
+        progressLabel.setLayoutParams(llp);
+        header.addView(progressLabel);
+        progressBar = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
+        progressBar.setMax(WizardState.Step.values().length);
+        LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(this, 6));
+        progressBar.setLayoutParams(blp);
+        header.addView(progressBar);
+
+        // Fixed Back/Skip footer (quiet text actions, always reachable)
+        footerBox = new LinearLayout(this);
+        footerBox.setOrientation(LinearLayout.VERTICAL);
+        footerBox.setBackgroundColor(Ui.windowBg(this));
+        footerBox.setPadding(hp, Ui.dp(this, 4), hp, Ui.dp(this, 8));
+        footerRow = new LinearLayout(this);
+        footerRow.setOrientation(LinearLayout.HORIZONTAL);
+        footerBox.addView(footerRow);
+
+        LinearLayout outer = new LinearLayout(this);
+        outer.setOrientation(LinearLayout.VERTICAL);
+        outer.setBackgroundColor(Ui.windowBg(this));
+        outer.addView(header);
+        outer.addView(scroll);
+        outer.addView(footerBox);
+        Ui.edgeToEdge(this, outer);
+        setContentView(outer);
         showStep();
     }
 
@@ -72,6 +132,10 @@ public final class SetupActivity extends Activity {
         // Coming back (e.g. from Diagnostics or the BT-enable dialog): resume scanning.
         if (state != null && state.step() == WizardState.Step.PAIRING && content != null) {
             content.post(() -> { refreshWifiStatus(); maybeAutoScan(); });
+        }
+        if (state != null && state.step() == WizardState.Step.TEST && state.testDone()
+                && testOpenBtn != null) {
+            testOpenBtn.setText(R.string.test_cta_again);
         }
     }
 
@@ -109,16 +173,45 @@ public final class SetupActivity extends Activity {
 
     private void persistStep() { prefs.setWizardStep(state.stepIndex()); }
 
+    private void updateHeader() {
+        String label = getString(R.string.setup_step_of, state.progressShown(), state.progressTotal());
+        progressLabel.setText(label);
+        progressBar.setMax(state.progressTotal());
+        progressBar.setProgress(state.progressShown());
+        progressBar.setContentDescription(label);
+    }
+
+    /** Move TalkBack/keyboard focus to the first new step heading after rebuild. */
+    private boolean focusHeading(View v) {
+        if (v instanceof TextView && ((TextView) v).isAccessibilityHeading()) {
+            v.setFocusable(true);
+            return v.requestFocus();
+        }
+        if (v instanceof ViewGroup) {
+            ViewGroup g = (ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) {
+                if (focusHeading(g.getChildAt(i))) return true;
+            }
+        }
+        return false;
+    }
+
     private void showStep() {
         bleScan.stop();
         unregisterWifi();
-        pairAdapter = null;
         pairStatus = null;
         pairWifiStatus = null;
         pairScanBtn = null;
         pairSsidField = null;
+        pairPasswordField = null;
+        pairJoinBtn = null;
+        pairManual = null;
+        pairManualToggle = null;
+        pairDevices = null;
+        testOpenBtn = null;
         lastScanDevices = new ArrayList<>();
         content.removeAllViews();
+        updateHeader();
         switch (state.step()) {
             case WELCOME: showWelcome(); break;
             case PERMISSIONS: showPermissions(); break;
@@ -128,24 +221,34 @@ public final class SetupActivity extends Activity {
             case DONE: showDone(); break;
         }
         addNavRow();
+        content.post(() -> focusHeading(content));
+    }
+
+    private Button footerButton(String text, View.OnClickListener l, boolean startAligned) {
+        Button b = Ui.textButton(this, text, l);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0,
+            ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        lp.setMargins(Ui.dp(this, 4), 0, Ui.dp(this, 4), 0);
+        b.setLayoutParams(lp);
+        b.setGravity(Gravity.CENTER_VERTICAL | (startAligned ? Gravity.START : Gravity.END));
+        return b;
     }
 
     private void addNavRow() {
-        LinearLayout row = new LinearLayout(this);
-        row.setOrientation(LinearLayout.HORIZONTAL);
+        footerRow.removeAllViews();
         if (state.canGoBack()) {
-            Button back = Ui.button(this, getString(R.string.common_back), v -> goBackSmart());
-            row.addView(back);
+            footerRow.addView(footerButton(getString(R.string.common_back),
+                v -> goBackSmart(), true));
         }
-        if (state.canSkip()) {
-            Button skip = Ui.button(this, getString(R.string.common_skip), v -> {
+        // PERMISSIONS already offers "Not now" in-body; the generic Skip would duplicate exits.
+        if (state.canSkip() && state.step() != WizardState.Step.PERMISSIONS) {
+            footerRow.addView(footerButton(getString(R.string.setup_skip), v -> {
                 state.finish();
                 prefs.setOnboarded(true);
                 persistStep(); showStep();
-            });
-            row.addView(skip);
+            }, false));
         }
-        content.addView(row);
+        footerBox.setVisibility(footerRow.getChildCount() > 0 ? View.VISIBLE : View.GONE);
     }
 
     // --- steps ---------------------------------------------------------------
@@ -153,7 +256,7 @@ public final class SetupActivity extends Activity {
     private void showWelcome() {
         content.addView(Ui.title(this, getString(R.string.welcome_title)));
         content.addView(Ui.body(this, getString(R.string.welcome_body)));
-        content.addView(Ui.button(this, getString(R.string.welcome_cta), v -> {
+        content.addView(Ui.primaryButton(this, getString(R.string.welcome_cta), v -> {
             state.next(); persistStep(); showStep();
         }));
     }
@@ -161,10 +264,12 @@ public final class SetupActivity extends Activity {
     private void showPermissions() {
         content.addView(Ui.title(this, getString(R.string.perm_title)));
         content.addView(Ui.body(this, getString(R.string.perm_body)));
-        content.addView(Ui.button(this, getString(R.string.perm_cta), v -> requestNearbyPermissions(false)));
-        content.addView(Ui.button(this, getString(R.string.perm_without), v -> {
+        content.addView(Ui.primaryButton(this, getString(R.string.perm_cta),
+            v -> requestNearbyPermissions(false)));
+        content.addView(Ui.textButton(this, getString(R.string.perm_without), v -> {
             state.next(); persistStep(); showStep();
         }));
+        content.addView(Ui.caption(this, getString(R.string.perm_footnote)));
     }
 
     private void requestNearbyPermissions(boolean fromPairing) {
@@ -195,17 +300,40 @@ public final class SetupActivity extends Activity {
         showStep();
     }
 
+    private RadioButton sourceOption(RadioGroup group, int id, String text) {
+        RadioButton rb = new RadioButton(this);
+        rb.setId(id);
+        rb.setText(text);
+        rb.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, DesignTokens.BODY_SP);
+        rb.setTextColor(Ui.text(this));
+        rb.setMinHeight(Ui.dp(this, 56));
+        rb.setPadding(Ui.dp(this, 8), Ui.dp(this, 12), Ui.dp(this, 8), Ui.dp(this, 12));
+        group.addView(rb);
+        return rb;
+    }
+
     private void showSource() {
         content.addView(Ui.title(this, getString(R.string.source_title)));
         content.addView(Ui.body(this, getString(R.string.source_body)));
-        content.addView(Ui.button(this, getString(R.string.source_camera), v -> {
-            state.setSource(WizardState.Source.CAMERA);
-            state.goTo(WizardState.Step.PAIRING); persistStep(); showStep();
-        }));
-        content.addView(Ui.button(this, getString(R.string.source_demo), v -> {
-            state.setSource(WizardState.Source.DEMO);
-            prefs.setDemoSeen(true);
-            state.goTo(WizardState.Step.TEST); persistStep(); showStep();
+        RadioGroup group = new RadioGroup(this);
+        group.setOrientation(LinearLayout.VERTICAL);
+        int idCamera = View.generateViewId();
+        int idDemo = View.generateViewId();
+        sourceOption(group, idCamera, getString(R.string.source_camera));
+        sourceOption(group, idDemo, getString(R.string.source_demo));
+        // Demo is the safe default (works with no hardware, reversible via Back).
+        group.check(state.source() == WizardState.Source.CAMERA ? idCamera : idDemo);
+        content.addView(group);
+        content.addView(Ui.primaryButton(this, getString(R.string.common_next), v -> {
+            if (group.getCheckedRadioButtonId() == idCamera) {
+                state.setSource(WizardState.Source.CAMERA);
+                state.goTo(WizardState.Step.PAIRING);
+            } else {
+                state.setSource(WizardState.Source.DEMO);
+                prefs.setDemoSeen(true);
+                state.goTo(WizardState.Step.TEST);
+            }
+            persistStep(); showStep();
         }));
     }
 
@@ -237,11 +365,16 @@ public final class SetupActivity extends Activity {
         if (pairStatus != null) pairStatus.setText(text);
     }
 
+    private void expandManual() {
+        if (pairManual != null) pairManual.setVisibility(View.VISIBLE);
+        if (pairManualToggle != null) pairManualToggle.setVisibility(View.GONE);
+    }
+
     /** Start scanning automatically when prerequisites are met; otherwise explain what's missing. */
     private void maybeAutoScan() {
         if (state.step() != WizardState.Step.PAIRING || pairScanBtn == null || isDestroyed()) return;
         if (bleScan.isScanning()) return;
-        if (!BleScan.hasBle(this)) { setPairStatus(getString(R.string.pair_none)); return; }
+        if (!BleScan.hasBle(this)) { setPairStatus(getString(R.string.pair_no_ble)); expandManual(); return; }
         if (!BleScan.hasPermissions(this)) {
             setPairStatus(getString(R.string.pair_need_perm));
             return;
@@ -258,41 +391,24 @@ public final class SetupActivity extends Activity {
         content.addView(Ui.title(this, getString(R.string.pair_title)));
         content.addView(Ui.body(this, getString(R.string.pair_body)));
 
-        EditText ssid = new EditText(this);
-        ssid.setHint(R.string.pair_ssid_hint);
-        ssid.setInputType(InputType.TYPE_CLASS_TEXT);
-        if (s.lastCameraSsid != null) ssid.setText(s.lastCameraSsid);
-        pairSsidField = ssid;
-        content.addView(ssid);
-
-        EditText password = new EditText(this);
-        password.setHint(R.string.pair_password_hint);
-        password.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
-        content.addView(password);
-
-        pairWifiStatus = new TextView(this);
-        pairWifiStatus.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
-        pairWifiStatus.setPadding(0, Ui.dp(this, 4), 0, Ui.dp(this, 4));
-        content.addView(pairWifiStatus);
-        ssid.setOnFocusChangeListener((v, hasFocus) -> { if (!hasFocus) refreshWifiStatus(); });
-
-        pairStatus = new TextView(this);
-        pairStatus.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
-        pairStatus.setPadding(0, Ui.dp(this, 8), 0, Ui.dp(this, 8));
+        pairStatus = Ui.status(this);
         content.addView(pairStatus);
 
         if (!isBluetoothOn()) {
-            content.addView(Ui.button(this, getString(R.string.pair_bt_enable), v -> requestEnableBluetooth()));
+            content.addView(Ui.primaryButton(this, getString(R.string.pair_bt_enable),
+                v -> requestEnableBluetooth()));
         }
 
-        Button scanBtn = Ui.button(this, getString(R.string.pair_scan), v -> {
+        Button scanBtn = Ui.primaryButton(this, getString(R.string.pair_scan), v -> {
             if (bleScan.isScanning()) {
                 bleScan.stop();
                 ((Button) v).setText(R.string.pair_scan);
-                setPairStatus(getString(R.string.pair_found_count, lastScanDevices.size()));
+                setPairStatus(lastScanDevices.isEmpty()
+                    ? getString(R.string.pair_none)
+                    : getString(R.string.pair_found_count, lastScanDevices.size()));
                 return;
             }
-            if (!BleScan.hasBle(this)) { setPairStatus(getString(R.string.pair_none)); return; }
+            if (!BleScan.hasBle(this)) { setPairStatus(getString(R.string.pair_no_ble)); expandManual(); return; }
             if (!isBluetoothOn()) {
                 setPairStatus(getString(R.string.pair_bt_off));
                 requestEnableBluetooth();
@@ -304,28 +420,61 @@ public final class SetupActivity extends Activity {
         pairScanBtn = scanBtn;
         content.addView(scanBtn);
 
-        ListView list = new ListView(this);
-        list.setLayoutParams(new LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT, Ui.dp(this, 180)));
-        ArrayAdapter<BleScan.Device> adapter = new ArrayAdapter<>(this,
-            android.R.layout.simple_list_item_1, new ArrayList<>());
-        pairAdapter = adapter;
-        list.setAdapter(adapter);
-        content.addView(list);
-        list.setOnItemClickListener((parent, view, pos, id) -> {
-            BleScan.Device d = adapter.getItem(pos);
-            if (d != null) selectAndAdvance(d);
-        });
+        // Scan results: one large button per device (no nested ListView in the page scroll)
+        pairDevices = new LinearLayout(this);
+        pairDevices.setOrientation(LinearLayout.VERTICAL);
+        pairDevices.setVisibility(View.GONE);
+        content.addView(pairDevices);
 
-        content.addView(Ui.button(this, getString(R.string.pair_join_wifi), v -> {
+        // Manual Wi-Fi entry, collapsed until asked for (or auto-expanded as fallback)
+        pairManualToggle = Ui.textButton(this, getString(R.string.pair_manual_enter), v -> expandManual());
+        content.addView(pairManualToggle);
+
+        pairManual = new LinearLayout(this);
+        pairManual.setOrientation(LinearLayout.VERTICAL);
+        pairManual.setVisibility(View.GONE);
+
+        pairManual.addView(Ui.caption(this, getString(R.string.pair_ssid_hint)));
+        EditText ssid = Ui.field(this, R.string.pair_ssid_hint);
+        ssid.setInputType(InputType.TYPE_CLASS_TEXT);
+        if (s.lastCameraSsid != null) ssid.setText(s.lastCameraSsid);
+        pairSsidField = ssid;
+        pairManual.addView(ssid);
+        ssid.setOnFocusChangeListener((v, hasFocus) -> { if (!hasFocus) refreshWifiStatus(); });
+
+        pairManual.addView(Ui.caption(this, getString(R.string.pair_password_hint)));
+        EditText password = Ui.field(this, R.string.pair_password_hint);
+        password.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        password.setImeOptions(EditorInfo.IME_ACTION_DONE);
+        pairPasswordField = password;
+        pairManual.addView(password);
+
+        pairWifiStatus = Ui.status(this);
+        pairManual.addView(pairWifiStatus);
+
+        Button joinBtn = Ui.secondaryButton(this, getString(R.string.pair_join_wifi), v -> {
             String name = ssid.getText().toString().trim();
-            if (name.isEmpty()) { ssid.setError(getString(R.string.pair_ssid_hint)); ssid.requestFocus(); return; }
+            if (name.isEmpty()) { ssid.setError(getString(R.string.pair_ssid_required)); ssid.requestFocus(); return; }
             joinCameraWifi(name, password.getText().toString()); // saved only on onAvailable
-        }));
+        });
+        pairJoinBtn = joinBtn;
+        pairManual.addView(joinBtn);
+        password.setOnEditorActionListener((v, actionId, event) -> {
+            boolean done = actionId == EditorInfo.IME_ACTION_DONE
+                || (event != null && event.getAction() == KeyEvent.ACTION_DOWN
+                    && event.getKeyCode() == KeyEvent.KEYCODE_ENTER);
+            if (!done) return false;
+            InputMethodManager imm = (InputMethodManager) getSystemService(INPUT_METHOD_SERVICE);
+            if (imm != null) imm.hideSoftInputFromWindow(v.getWindowToken(), 0);
+            if (pairJoinBtn != null) pairJoinBtn.performClick();
+            return true;
+        });
+        content.addView(pairManual);
 
-        content.addView(Ui.button(this, getString(R.string.pair_diag),
+        content.addView(Ui.caption(this, getString(R.string.pair_more_options)));
+        content.addView(Ui.textButton(this, getString(R.string.pair_diag),
             v -> startActivity(new Intent(this, DiagnosticsActivity.class))));
-        content.addView(Ui.button(this, getString(R.string.pair_later), v -> {
+        content.addView(Ui.secondaryButton(this, getString(R.string.pair_later), v -> {
             state.next(); persistStep(); showStep();
         }));
 
@@ -339,9 +488,7 @@ public final class SetupActivity extends Activity {
         String typed = pairSsidField == null ? "" : pairSsidField.getText().toString().trim();
         String expected = typed.isEmpty() ? prefs.snapshot().lastCameraSsid : typed;
         ConnectionChecker.Snapshot snap = ConnectionChecker.check(this, expected);
-        String line = ConnectionChecker.describe(this, snap);
-        if (snap.gateway != null) line += " • GW " + snap.gateway;
-        pairWifiStatus.setText(line);
+        pairWifiStatus.setText(ConnectionChecker.describe(this, snap));
     }
 
     /** Save the picked camera (SSID field wins, else device name as SSID guess) and continue. */
@@ -350,8 +497,22 @@ public final class SetupActivity extends Activity {
         String ssidGuess = typed.isEmpty() ? BleScan.guessWifiSsid(d.name) : typed;
         prefs.setLastCamera(ssidGuess, d.name, prefs.snapshot().lastManualIp);
         bleScan.stop();
-        Toast.makeText(this, getString(R.string.pair_saved, d.toString()), Toast.LENGTH_LONG).show();
+        String label = d.name != null ? d.name : d.address;
+        Toast.makeText(this, getString(R.string.pair_saved, label), Toast.LENGTH_LONG).show();
         state.goTo(WizardState.Step.TEST); persistStep(); showStep();
+    }
+
+    private void renderDevices(List<BleScan.Device> devices) {
+        if (pairDevices == null) return;
+        pairDevices.removeAllViews();
+        for (BleScan.Device d : devices) {
+            String label = d.name != null ? d.name : d.address;
+            Button b = Ui.secondaryButton(this, label, v -> selectAndAdvance(d));
+            b.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
+            b.setContentDescription(label + " (" + d.rssi + " dBm)");
+            pairDevices.addView(b);
+        }
+        pairDevices.setVisibility(devices.isEmpty() ? View.GONE : View.VISIBLE);
     }
 
     private void startBleScan() {
@@ -362,17 +523,25 @@ public final class SetupActivity extends Activity {
         bleScan.scan(new BleScan.Callback() {
             @Override public void onResults(List<BleScan.Device> devices) {
                 lastScanDevices = devices;
-                if (pairAdapter != null) {
-                    pairAdapter.clear();
-                    pairAdapter.addAll(devices);
-                    pairAdapter.notifyDataSetChanged();
+                renderDevices(devices);
+                if (!devices.isEmpty()) {
+                    setPairStatus(getString(R.string.pair_found_count, devices.size()));
                 }
-                setPairStatus(getString(R.string.pair_found_count, devices.size()));
             }
             @Override public void onError(String key) {
                 failed[0] = true;
-                int res = "bt_off".equals(key) ? R.string.pair_bt_off : R.string.pair_none;
+                int res;
+                if ("bt_off".equals(key)) {
+                    res = R.string.pair_bt_off;
+                } else if ("no_scanner".equals(key)) {
+                    res = R.string.pair_no_ble;
+                } else if (key != null && key.startsWith("failed")) {
+                    res = R.string.pair_scan_failed;
+                } else {
+                    res = R.string.pair_none;
+                }
                 setPairStatus(getString(res));
+                if (res == R.string.pair_no_ble || res == R.string.pair_scan_failed) expandManual();
                 if (pairScanBtn != null) pairScanBtn.setText(R.string.pair_scan);
             }
             @Override public void onFinished() {
@@ -382,11 +551,10 @@ public final class SetupActivity extends Activity {
                 // Auto-select only when exactly one result looks like a camera.
                 BleScan.Device only = BleScan.onlyCameraLike(lastScanDevices);
                 if (only != null) {
-                    Toast.makeText(SetupActivity.this,
-                        getString(R.string.pair_auto_selected, only.toString()), Toast.LENGTH_LONG).show();
                     selectAndAdvance(only);
                 } else if (lastScanDevices.isEmpty()) {
                     setPairStatus(getString(R.string.pair_none));
+                    expandManual();
                 }
             }
         }, SCAN_MS);
@@ -394,7 +562,7 @@ public final class SetupActivity extends Activity {
 
     private void joinCameraWifi(String ssidName, String password) {
         if (connectivity == null) { // minSdk 29: WifiNetworkSpecifier always available
-            Toast.makeText(this, R.string.pair_wifi_denied, Toast.LENGTH_LONG).show();
+            setPairStatus(getString(R.string.pair_wifi_denied, ssidName));
             return;
         }
         unregisterWifi();
@@ -405,7 +573,7 @@ public final class SetupActivity extends Activity {
         try {
             specifier = specBuilder.build();
         } catch (IllegalArgumentException e) {
-            Toast.makeText(this, R.string.pair_wifi_denied, Toast.LENGTH_LONG).show();
+            setPairStatus(getString(R.string.pair_wifi_denied, ssidName));
             return;
         }
         NetworkRequest request = new NetworkRequest.Builder()
@@ -430,9 +598,7 @@ public final class SetupActivity extends Activity {
             @Override public void onUnavailable() {
                 unregisterWifi();
                 runOnUiThread(() -> { if (!isDestroyed()) {
-                    setPairStatus(getString(R.string.pair_wifi_denied));
-                    Toast.makeText(SetupActivity.this,
-                        R.string.pair_wifi_denied, Toast.LENGTH_LONG).show();
+                    setPairStatus(getString(R.string.pair_wifi_denied, ssidName));
                 }});
             }
         };
@@ -441,7 +607,7 @@ public final class SetupActivity extends Activity {
             setPairStatus(getString(R.string.pair_wifi_requested));
         } catch (Exception e) {
             wifiCallback = null;
-            Toast.makeText(this, R.string.pair_wifi_denied, Toast.LENGTH_LONG).show();
+            setPairStatus(getString(R.string.pair_wifi_denied, ssidName));
         }
     }
 
@@ -454,23 +620,49 @@ public final class SetupActivity extends Activity {
 
     private void showTest() {
         content.addView(Ui.title(this, getString(R.string.test_title)));
-        content.addView(Ui.banner(this, getString(R.string.demo_banner)));
+        content.addView(Ui.banner(this, getString(R.string.demo_banner), false));
         content.addView(Ui.body(this, getString(R.string.test_body)));
-        content.addView(Ui.button(this, getString(R.string.test_cta), v -> {
+        testOpenBtn = Ui.secondaryButton(this,
+            state.testDone() ? getString(R.string.test_cta_again) : getString(R.string.test_cta), v -> {
             state.markTestDone();
             Intent i = new Intent(this, ViewerActivity.class);
             i.putExtra(ViewerActivity.EXTRA_DEMO, true);
             startActivity(i);
-        }));
-        content.addView(Ui.button(this, getString(R.string.common_next), v -> {
+        });
+        content.addView(testOpenBtn);
+        content.addView(Ui.primaryButton(this, getString(R.string.common_next), v -> {
             state.next(); persistStep(); showStep();
         }));
     }
 
     private void showDone() {
-        content.addView(Ui.title(this, getString(R.string.done_title)));
-        content.addView(Ui.body(this, getString(R.string.done_body)));
-        content.addView(Ui.button(this, getString(R.string.done_cta), v -> {
+        boolean skipped = state.source() == WizardState.Source.UNSET && !state.testDone();
+
+        TextView check = new TextView(this);
+        check.setText("✓");
+        check.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 34f);
+        check.setTypeface(Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD));
+        check.setGravity(Gravity.CENTER);
+        check.setTextColor(skipped ? Color.WHITE : (Ui.isNight(this) ? 0xFF111418 : Color.WHITE));
+        GradientDrawable circle = new GradientDrawable();
+        circle.setShape(GradientDrawable.OVAL);
+        circle.setColor(skipped ? Ui.text3(this) : Ui.success(this));
+        check.setBackground(circle);
+        LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(
+            Ui.dp(this, 72), Ui.dp(this, 72));
+        clp.gravity = Gravity.CENTER_HORIZONTAL;
+        clp.setMargins(0, Ui.dp(this, 16), 0, Ui.dp(this, 16));
+        check.setLayoutParams(clp);
+        check.setContentDescription(skipped ? getString(R.string.setup_skip) : getString(R.string.done_title));
+        content.addView(check);
+
+        TextView t = Ui.title(this, getString(R.string.done_title));
+        t.setGravity(Gravity.CENTER);
+        content.addView(t);
+        TextView b = Ui.body(this, getString(skipped ? R.string.done_skipped_body : R.string.done_body));
+        b.setGravity(Gravity.CENTER);
+        content.addView(b);
+        content.addView(Ui.primaryButton(this, getString(R.string.done_cta), v -> {
             prefs.setOnboarded(true);
             prefs.setWizardStep(0);
             Intent i = new Intent(this, MainActivity.class);

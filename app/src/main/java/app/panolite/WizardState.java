@@ -32,6 +32,26 @@ public final class WizardState {
 
     public void markTestDone() { testDone = true; }
 
+    /**
+     * Steps shown to the user on this path. Camera path walks all six steps;
+     * demo path skips PAIRING, so TEST/DONE count one less. Before a source
+     * is chosen the full six are assumed.
+     */
+    public int progressTotal() {
+        return (source == Source.DEMO && step.ordinal() >= Step.TEST.ordinal()) ? 5 : Step.values().length;
+    }
+
+    /** 1-based position of the current step within progressTotal(). */
+    public int progressShown() {
+        int i = step.ordinal() + 1;
+        if (source == Source.DEMO && step.ordinal() >= Step.TEST.ordinal()) i--;
+        return Math.max(1, Math.min(i, progressTotal()));
+    }
+
+    public float progressFraction() {
+        return progressTotal() == 0 ? 0f : (float) progressShown() / progressTotal();
+    }
+
     public boolean canGoBack() { return step != Step.WELCOME && step != Step.DONE; }
 
     public boolean canSkip() { return step != Step.DONE; }
