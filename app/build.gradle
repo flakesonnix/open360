@@ -1,0 +1,86 @@
+plugins {
+    id 'com.android.application'
+}
+
+// Conditional release signing (see keystore.properties.example at repo root).
+// Precedence per-field: PANOLITE_* env vars > keystore.properties > unsigned.
+// All four absent => unsigned release (CI / F-Droid / fresh clone). Partial => fail fast.
+def keystoreProperties = new Properties()
+def keystorePropertiesFile = rootProject.file('keystore.properties')
+if (keystorePropertiesFile.exists()) {
+    keystorePropertiesFile.withInputStream { keystoreProperties.load(it) }
+}
+def signingValue = { String envName, String propName ->
+    def value = System.getenv(envName) ?: keystoreProperties.getProperty(propName)
+    value?.trim() ? value.trim() : null
+}
+def releaseStorePath     = signingValue('PANOLITE_KEYSTORE_PATH',     'storeFile')
+def releaseStorePassword = signingValue('PANOLITE_KEYSTORE_PASSWORD', 'storePassword')
+def releaseKeyAlias      = signingValue('PANOLITE_KEY_ALIAS',         'keyAlias')
+def releaseKeyPassword   = signingValue('PANOLITE_KEY_PASSWORD',      'keyPassword')
+def releaseSigningValues = [releaseStorePath, releaseStorePassword, releaseKeyAlias, releaseKeyPassword]
+def hasReleaseSigning = releaseSigningValues.every { it != null }
+if (!hasReleaseSigning && releaseSigningValues.any { it != null }) {
+    throw new GradleException(
+        'Incomplete release signing: set all of PANOLITE_KEYSTORE_PATH/PANOLITE_KEYSTORE_PASSWORD/' +
+        'PANOLITE_KEY_ALIAS/PANOLITE_KEY_PASSWORD (or all four keys in keystore.properties), ' +
+        'or none of them for an unsigned build.')
+}
+def releaseStoreFile = hasReleaseSigning ? rootProject.file(releaseStorePath) : null
+if (hasReleaseSigning && !releaseStoreFile.exists()) {
+    throw new GradleException("Release keystore not found: ${releaseStoreFile}")
+}
+
+android {
+    namespace 'app.panolite'
+    compileSdk 35
+    buildToolsVersion '35.0.0'
+
+    defaultConfig {
+        applicationId 'app.panolite'
+        minSdk 29
+        targetSdk 35
+        versionCode 100
+        versionName '0.1.0'
+        testInstrumentationRunner 'android.test.InstrumentationTestRunner'
+    }
+
+    signingConfigs {
+        if (hasReleaseSigning) {
+            release {
+                storeFile       releaseStoreFile
+                storePassword   releaseStorePassword
+                keyAlias        releaseKeyAlias
+                keyPassword     releaseKeyPassword
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            signingConfig = hasReleaseSigning ? signingConfigs.release : null
+            minifyEnabled true
+            shrinkResources true
+            debuggable false
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
+        debug {
+            minifyEnabled false
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    packaging {
+        resources {
+            excludes += '/META-INF/{AL2.0,LGPL2.1}'
+        }
+    }
+}
+
+dependencies {
+    testImplementation 'junit:junit:4.13.2'
+}

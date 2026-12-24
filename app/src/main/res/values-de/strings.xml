@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">PanoLite</string>
+    <string name="setup_title">Ersteinrichtung</string>
+    <string name="viewer_title">360°-Viewer</string>
+    <string name="diag_title">Kamera-Diagnose</string>
+    <string name="about_title">Über</string>
+
+    <string name="common_next">Weiter</string>
+    <string name="common_back">Zurück</string>
+    <string name="common_skip">Überspringen</string>
+    <string name="common_retry">Wiederholen</string>
+    <string name="common_copy_report">Bericht kopieren</string>
+    <string name="common_open_settings">Einstellungen öffnen</string>
+    <string name="common_cancel">Abbrechen</string>
+
+    <string name="welcome_title">Willkommen bei PanoLite</string>
+    <string name="welcome_body">Ein leichtgewichtiger Open-Source-Begleiter für 360°-Kameras. Kein Konto, keine Cloud, kein Tracking. Die Einrichtung dauert etwa eine Minute.</string>
+    <string name="welcome_cta">Loslegen</string>
+
+    <string name="perm_title">Berechtigungen</string>
+    <string name="perm_body">PanoLite fragt nur, was zum Verbinden nötig ist: Geräte in der Nähe (Bluetooth/WLAN), um deine Kamera zu finden. Standort wird nur auf älteren Android-Versionen verlangt, wo das System ihn zum Scannen fordert — dein Standort wird nie gelesen oder gespeichert. Dateien werden über den System-Picker geöffnet, keine Speicher-Berechtigung nötig.</string>
+    <string name="perm_cta">Geräte in der Nähe erlauben</string>
+    <string name="perm_without">Ohne Berechtigung fortfahren</string>
+    <string name="perm_denied">Zugriff verweigert. Demo-Modus und Datei öffnen funktionieren trotzdem. Erlaube den Zugriff jederzeit in den System-Einstellungen.</string>
+    <string name="perm_granted">Berechtigung für Geräte in der Nähe erteilt.</string>
+
+    <string name="source_title">Kamera oder Demo?</string>
+    <string name="source_body">Verbinde jetzt eine echte Kamera oder schaue dir zuerst ein eingebautes Demo-Panorama an. Die Demo ist klar gekennzeichnet und gibt sich nie als echte Kamera aus.</string>
+    <string name="source_camera">Kamera verbinden</string>
+    <string name="source_demo">Demo-Panorama testen</string>
+
+    <string name="pair_title">Kamera verbinden</string>
+    <string name="pair_body">1) Kamera einschalten.\n2) Kamera-WLAN / Kopplungsmodus aktivieren (siehe Kamera-Display).\n3) Auf Scannen tippen und Kamera auswählen oder unten den WLAN-Namen (SSID) eingeben und beitreten.</string>
+    <string name="pair_scan">Scannen (Bluetooth)</string>
+    <string name="pair_scanning">Suche…</string>
+    <string name="pair_none">Keine Kamera gefunden. Schalte deine Kamera ein und bleibe in der Nähe.</string>
+    <string name="pair_ssid_hint">Kamera-WLAN-Name (SSID)</string>
+    <string name="pair_join_wifi">Kamera-WLAN beitreten</string>
+    <string name="pair_saved">Gespeichert: %1$s</string>
+    <string name="pair_later">Später verbinden</string>
+    <string name="pair_diag">Diagnose öffnen</string>
+    <string name="pair_bt_off">Bluetooth ist aus. Schalte es ein und scanne erneut.</string>
+    <string name="pair_wifi_denied">Verbindung zum Kamera-WLAN fehlgeschlagen. Prüfe Name/Passwort und Entfernung zur Kamera.</string>
+    <string name="pair_wifi_requested">Beitritts-Anfrage gesendet — im Systemdialog bestätigen.</string>
+
+    <string name="test_title">Test-Panorama</string>
+    <string name="test_body">Das ist ein synthetisches Demo-Panorama, in der App erzeugt. Ziehen zum Umschauen: Horizontlinie und die 180°-Naht prüfen.</string>
+    <string name="test_cta">Test-Panorama öffnen</string>
+    <string name="demo_banner">DEMO-MODUS — Synthetisches Beispiel, in der App erzeugt. Keine Kamera verbunden.</string>
+
+    <string name="done_title">Fertig!</string>
+    <string name="done_body">Kameras kannst du jederzeit im Hauptbildschirm ändern. Diese Einrichtung kannst du dort auch wiederholen.</string>
+    <string name="done_cta">Los geht\'s</string>
+
+    <string name="home_title">PanoLite</string>
+    <string name="home_subtitle">Leichtgewichtig • Open Source • Nur lokal</string>
+    <string name="home_demo">Demo-Panorama</string>
+    <string name="home_open_file">360°-Bild oder -Video öffnen…</string>
+    <string name="home_camera">Kamera &amp; Diagnose</string>
+    <string name="home_restart_setup">Ersteinrichtung wiederholen</string>
+    <string name="home_about">Über &amp; Datenschutz</string>
+    <string name="home_last_camera">Letzte Kamera: %1$s</string>
+    <string name="home_no_camera">Noch keine Kamera gespeichert — Einrichtung starten oder Diagnose öffnen.</string>
+
+    <string name="viewer_drag_hint">Ziehen zum Umschauen • Pinchen zum Zoomen</string>
+    <string name="viewer_reset">Ansicht zurücksetzen</string>
+    <string name="viewer_pano_description">360°-Panorama. Ziehen zum Umschauen, Pinchen zum Zoomen. Die Buttons unten steuern Wiedergabe und Zurücksetzen.</string>
+    <string name="viewer_play">Abspielen</string>
+    <string name="viewer_pause">Pause</string>
+    <string name="viewer_error_file">Diese Datei kann nicht gelesen werden. Sie ist evtl. beschädigt oder wird noch aufgenommen.</string>
+    <string name="viewer_error_codec">Dieses Format wird auf diesem Gerät nicht unterstützt.</string>
+    <string name="viewer_error_generic">Wiedergabe fehlgeschlagen.</string>
+    <string name="viewer_raw_needs_stitch">Rohe Dual-Fisheye-Datei (z. B. X5 .insv/.insp) — Stitching wird noch nicht unterstützt. Das gepackte Bild wird unverändert gezeigt.</string>
+
+    <string name="diag_intro">Prüft Kandidaten-Adressen für Kameras im lokalen Netz. Nichts verlässt dein Gerät — außer hin zur Kamera selbst. Echte Kamera-Ports/-Adressen sind bis zum Hardware-Test unverifiziert — Ergebnisse werden unten ehrlich angezeigt.</string>
+    <string name="diag_ip_hint">Kamera-IP (manuell, IPv4)</string>
+    <string name="diag_ip_invalid">Gültige IPv4-Adresse eingeben, z. B. 192.168.42.1</string>
+    <string name="diag_probe">Prüfen</string>
+    <string name="diag_probing">Prüfe…</string>
+    <string name="diag_timeout">Kamera hat nicht rechtzeitig geantwortet. Prüfe die Stromversorgung und Reichweite.</string>
+    <string name="diag_copied">Bericht kopiert.</string>
+
+    <string name="about_body">PanoLite ist ein unabhängiges Open-Source-Projekt. Es besteht keine Verbindung zu oder Unterstützung durch Insta360. „Insta360“ ist eine Marke ihres Eigentümers und wird nur beschreibend zur Identifikation kompatibler Kameras genutzt. Kompatibilität ist nicht garantiert.\n\nDatenschutz: kein Konto, keine Cloud, keine Analyse, keine Werbung. Der einzige Netzwerkpartner ist deine Kamera in ihrem eigenen WLAN. Dateien werden über den System-Picker geöffnet; nichts wird hochgeladen.\n\nHardware-Status: v0.1.0 funktioniert vollständig im Demo-/Datei-Modus. Kamera-Steuerung über WLAN/Bluetooth ist experimentell und unverifiziert — siehe Diagnose.</string>
+    <string name="restart_confirm">Ersteinrichtung wiederholen? Die gespeicherte Kamera bleibt erhalten, bis du sie änderst.</string>
+</resources>

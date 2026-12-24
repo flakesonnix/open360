@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">PanoLite</string>
+    <string name="setup_title">First setup</string>
+    <string name="viewer_title">360° viewer</string>
+    <string name="diag_title">Camera diagnostics</string>
+    <string name="about_title">About</string>
+
+    <string name="common_next">Next</string>
+    <string name="common_back">Back</string>
+    <string name="common_skip">Skip</string>
+    <string name="common_retry">Retry</string>
+    <string name="common_copy_report">Copy report</string>
+    <string name="common_open_settings">Open Settings</string>
+    <string name="common_cancel">Cancel</string>
+
+    <string name="welcome_title">Welcome to PanoLite</string>
+    <string name="welcome_body">A lightweight, open-source companion for 360° cameras. No account, no cloud, no tracking. Setup takes about a minute.</string>
+    <string name="welcome_cta">Get started</string>
+
+    <string name="perm_title">Permissions</string>
+    <string name="perm_body">PanoLite only asks for what connecting needs: Nearby devices (Bluetooth/Wi-Fi) to find your camera. Location is only requested on older Android versions where the system requires it for scanning — your location is never read or stored. Files are opened through the system picker, so no storage permission is needed.</string>
+    <string name="perm_cta">Allow nearby devices</string>
+    <string name="perm_without">Continue without permission</string>
+    <string name="perm_denied">Permission denied. You can still use demo mode and open files. Grant access anytime in system Settings.</string>
+    <string name="perm_granted">Nearby devices permission granted.</string>
+
+    <string name="source_title">Camera or demo?</string>
+    <string name="source_body">Connect a real camera now, or explore a built-in demo panorama first. Demo is clearly labelled and never pretends to be a real camera.</string>
+    <string name="source_camera">Connect camera</string>
+    <string name="source_demo">Try demo panorama</string>
+
+    <string name="pair_title">Connect camera</string>
+    <string name="pair_body">1) Turn the camera on.\n2) Enable its camera Wi-Fi / pairing mode (check the camera screen).\n3) Tap Scan and pick your camera, or type its Wi-Fi name (SSID) below and join.</string>
+    <string name="pair_scan">Scan (Bluetooth)</string>
+    <string name="pair_scanning">Scanning…</string>
+    <string name="pair_none">No camera found. Turn on your camera and stay nearby.</string>
+    <string name="pair_ssid_hint">Camera Wi-Fi name (SSID)</string>
+    <string name="pair_join_wifi">Join camera Wi-Fi</string>
+    <string name="pair_saved">Saved: %1$s</string>
+    <string name="pair_later">Connect later</string>
+    <string name="pair_diag">Open diagnostics</string>
+    <string name="pair_bt_off">Bluetooth is off. Turn it on, then scan again.</string>
+    <string name="pair_wifi_denied">Couldn\'t connect to camera Wi-Fi. Check the name/password and distance.</string>
+    <string name="pair_wifi_requested">Join request sent — confirm in the system dialog.</string>
+
+    <string name="test_title">Test panorama</string>
+    <string name="test_body">This is a synthetic demo panorama generated in-app. Drag to look around: check the horizon line and the 180° seam.</string>
+    <string name="test_cta">Open test panorama</string>
+    <string name="demo_banner">DEMO MODE — Synthetic sample generated in-app. No camera is connected.</string>
+
+    <string name="done_title">All set</string>
+    <string name="done_body">You can change cameras anytime in the main screen. Restart this setup anytime from there too.</string>
+    <string name="done_cta">Let\'s go</string>
+
+    <string name="home_title">PanoLite</string>
+    <string name="home_subtitle">Lightweight • Open source • Local only</string>
+    <string name="home_demo">Demo panorama</string>
+    <string name="home_open_file">Open 360° image or video…</string>
+    <string name="home_camera">Camera &amp; diagnostics</string>
+    <string name="home_restart_setup">Repeat first setup</string>
+    <string name="home_about">About &amp; privacy</string>
+    <string name="home_last_camera">Last camera: %1$s</string>
+    <string name="home_no_camera">No camera saved yet — run setup or open diagnostics.</string>
+
+    <string name="viewer_drag_hint">Drag to look around • Pinch to zoom</string>
+    <string name="viewer_reset">Reset view</string>
+    <string name="viewer_pano_description">360° panorama. Drag to look around, pinch to zoom. Use the buttons below for play/pause and reset.</string>
+    <string name="viewer_play">Play</string>
+    <string name="viewer_pause">Pause</string>
+    <string name="viewer_error_file">This file can\'t be read. It may be damaged or still recording.</string>
+    <string name="viewer_error_codec">This format isn\'t supported on this device.</string>
+    <string name="viewer_error_generic">Playback failed.</string>
+    <string name="viewer_raw_needs_stitch">Raw dual-fisheye file (e.g. X5 .insv/.insp) — stitching is not supported yet. Showing the packed frame as-is.</string>
+
+    <string name="diag_intro">Probes candidate camera addresses on the local network. Nothing leaves your device except to the camera itself. Real camera ports/addresses are unverified until tested on hardware — results are shown honestly below.</string>
+    <string name="diag_ip_hint">Camera IP (manual, IPv4)</string>
+    <string name="diag_ip_invalid">Enter a valid IPv4 address, e.g. 192.168.42.1</string>
+    <string name="diag_probe">Probe</string>
+    <string name="diag_probing">Probing…</string>
+    <string name="diag_timeout">Camera didn\'t respond in time. Check power and range.</string>
+    <string name="diag_copied">Report copied.</string>
+
+    <string name="about_body">PanoLite is an independent, unofficial open-source project. It is not affiliated with or endorsed by Insta360. “Insta360” is a trademark of its owner and is used only descriptively to identify compatible cameras. Compatibility is not guaranteed.\n\nPrivacy: no account, no cloud, no analytics, no ads. The only network peer is your camera on its own Wi-Fi. Files are opened via the system picker; nothing is uploaded.\n\nHardware status: v0.1.0 works fully in demo/file mode. Camera control over Wi-Fi/Bluetooth is experimental and unverified — see Diagnostics.</string>
+    <string name="restart_confirm">Restart first setup? Your saved camera stays until you change it.</string>
+</resources>

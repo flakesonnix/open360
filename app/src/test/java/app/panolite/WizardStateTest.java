@@ -1,0 +1,68 @@
+// SPDX-License-Identifier: Apache-2.0
+package app.panolite;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
+
+import org.junit.Test;
+
+public final class WizardStateTest {
+    @Test public void stepOrderAndBackAtRootIsNoOp() {
+        WizardState w = new WizardState(0);
+        assertEquals(WizardState.Step.WELCOME, w.step());
+        assertFalse(w.canGoBack());
+        w.back();
+        assertEquals(WizardState.Step.WELCOME, w.step());
+        assertEquals(WizardState.Step.PERMISSIONS, w.next());
+        assertEquals(WizardState.Step.SOURCE, w.next());
+        assertEquals(WizardState.Step.PAIRING, w.next());
+        assertEquals(WizardState.Step.TEST, w.next());
+        assertEquals(WizardState.Step.DONE, w.next());
+        assertEquals(WizardState.Step.DONE, w.next()); // clamped
+        assertFalse(w.canSkip());
+    }
+
+    @Test public void resumeFromSavedIndexClamped() {
+        assertEquals(WizardState.Step.PAIRING, new WizardState(3).step());
+        assertEquals(WizardState.Step.DONE, new WizardState(999).step());
+        assertEquals(WizardState.Step.WELCOME, new WizardState(-5).step());
+    }
+
+    @Test public void cameraSourceResetsTestDone() {
+        WizardState w = new WizardState(0);
+        w.markTestDone();
+        assertTrue(w.testDone());
+        w.setSource(WizardState.Source.CAMERA);
+        assertFalse(w.testDone());
+    }
+
+    @Test public void goToNullIsNoOpAndJumpsWork() {
+        WizardState w = new WizardState(2);
+        assertEquals(WizardState.Step.SOURCE, w.goTo(null));
+        assertEquals(WizardState.Step.PAIRING, w.goTo(WizardState.Step.PAIRING));
+        assertEquals(3, w.stepIndex());
+        assertEquals(WizardState.Step.TEST, new WizardState(2).goTo(WizardState.Step.TEST));
+        assertEquals(WizardState.Step.WELCOME, w.goTo(WizardState.Step.WELCOME));
+        assertFalse(w.canGoBack());
+    }
+
+    @Test public void setSourceNullAndDemoSemantics() {
+        WizardState w = new WizardState(0);
+        assertEquals(WizardState.Source.UNSET, w.source());
+        w.markTestDone();
+        w.setSource(WizardState.Source.DEMO);
+        assertEquals(WizardState.Source.DEMO, w.source());
+        assertTrue(w.testDone());
+        w.setSource(null);
+        assertEquals(WizardState.Source.UNSET, w.source());
+        assertTrue(w.testDone());
+    }
+
+    @Test public void skipFinishes() {
+        WizardState w = new WizardState(1);
+        assertTrue(w.canSkip());
+        w.finish();
+        assertEquals(WizardState.Step.DONE, w.step());
+    }
+}

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Debug-only override: allow cleartext to arbitrary IPs so hardware
+     exploration (manual camera IPs, DHCP gateways) works while developing.
+     Release builds use the default-deny config in src/main/res. -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true" />
+</network-security-config>

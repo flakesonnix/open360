@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Default-deny cleartext. HTTP is permitted only to known camera-AP
+     candidate IPs (keep in sync with ProbeTargets.CANDIDATE_IPS).
+     Raw-TCP socket probes are not gated by this config.
+     Debug builds override this (src/debug/res) to allow arbitrary manual IPs. -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false" />
+    <domain-config cleartextTrafficPermitted="true">
+        <domain includeSubdomains="false">192.168.42.1</domain>
+        <domain includeSubdomains="false">192.168.43.1</domain>
+        <domain includeSubdomains="false">192.168.49.1</domain>
+        <domain includeSubdomains="false">10.5.5.9</domain>
+        <domain includeSubdomains="false">192.168.1.1</domain>
+        <domain includeSubdomains="false">192.168.0.1</domain>
+    </domain-config>
+</network-security-config>
