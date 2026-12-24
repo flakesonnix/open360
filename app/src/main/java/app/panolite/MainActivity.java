@@ -51,6 +51,9 @@ public final class MainActivity extends Activity {
         });
         root.addView(open);
 
+        root.addView(Ui.button(this, getString(R.string.home_camera_control),
+            v -> startActivity(new Intent(this, CameraActivity.class))));
+
         root.addView(Ui.button(this, getString(R.string.home_camera),
             v -> startActivity(new Intent(this, DiagnosticsActivity.class))));
 

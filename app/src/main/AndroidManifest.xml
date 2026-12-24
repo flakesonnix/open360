@@ -79,6 +79,11 @@
             android:label="@string/diag_title" />
 
         <activity
+            android:name=".CameraActivity"
+            android:exported="false"
+            android:label="@string/camera_title" />
+
+        <activity
             android:name=".AboutActivity"
             android:exported="false"
             android:label="@string/about_title" />

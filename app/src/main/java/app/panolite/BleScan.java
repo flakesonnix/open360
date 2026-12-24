@@ -32,6 +32,22 @@ public final class BleScan {
         }
     }
 
+    /**
+     * Heuristic: does an advertised BLE name look like a camera?
+     * Pure logic (unit-testable). Camera names are model prefix + serial
+     * suffix (e.g. "X5 AB12CD", "GO 3 ABC123") per reference-app strings.
+     * Used only to auto-select when exactly one match was found.
+     */
+    public static boolean looksLikeCamera(String name) {
+        if (name == null) return false;
+        String n = name.trim().toUpperCase(java.util.Locale.ROOT);
+        if (n.isEmpty()) return false;
+        String[] hints = {"X5", "X6", "X4", "X3", "X2", "ONE", "GO 2", "GO2", "GO 3", "GO3",
+            "GO ULTRA", "ACE", "SPHERE", "LUNA", "INSTA", "RS", "CAMERA"};
+        for (String h : hints) if (n.contains(h)) return true;
+        return false;
+    }
+
     public interface Callback {
         void onResults(List<Device> devices);
         void onError(String messageKey); // "bt_off" | "no_scanner" | "failed:<code>"

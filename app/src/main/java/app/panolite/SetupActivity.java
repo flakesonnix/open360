@@ -3,6 +3,8 @@ package app.panolite;
 
 import android.Manifest;
 import android.app.Activity;
+import android.bluetooth.BluetoothAdapter;
+import android.bluetooth.BluetoothManager;
 import android.content.Intent;
 import android.net.ConnectivityManager;
 import android.net.Network;
@@ -12,20 +14,28 @@ import android.net.wifi.WifiNetworkSpecifier;
 import android.os.Build;
 import android.os.Bundle;
 import android.text.InputType;
+import android.view.View;
 import android.widget.ArrayAdapter;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ListView;
 import android.widget.ScrollView;
+import android.widget.TextView;
 import android.widget.Toast;
 
 import java.util.ArrayList;
 import java.util.List;
 
-/** First-setup wizard: welcome -> permissions -> source -> pairing -> test -> done. Skippable, resumable. */
+/**
+ * First-setup wizard: welcome -> permissions -> source -> pairing -> test -> done.
+ * Pairing is automatic-first: entering the step starts a BLE scan when possible,
+ * a single camera-like result is auto-selected, and Wi-Fi join advances on success.
+ * Skippable and resumable at every step.
+ */
 public final class SetupActivity extends Activity {
     private static final int REQ_PERMS = 42;
+    private static final int REQ_ENABLE_BT = 43;
     private static final long SCAN_MS = 12_000;
 
     private PrefsStore prefs;
@@ -33,6 +43,10 @@ public final class SetupActivity extends Activity {
     private LinearLayout content;
     private BleScan bleScan;
     private ArrayAdapter<BleScan.Device> pairAdapter;
+    private TextView pairStatus;
+    private Button pairScanBtn;
+    private EditText pairSsidField;
+    private List<BleScan.Device> lastScanDevices = new ArrayList<>();
     private boolean permFromPairing = false;
     private ConnectivityManager.NetworkCallback wifiCallback;
     private ConnectivityManager connectivity;
@@ -51,6 +65,14 @@ public final class SetupActivity extends Activity {
         showStep();
     }
 
+    @Override protected void onResume() {
+        super.onResume();
+        // Coming back (e.g. from Diagnostics or the BT-enable dialog): resume scanning.
+        if (state != null && state.step() == WizardState.Step.PAIRING && content != null) {
+            content.post(this::maybeAutoScan);
+        }
+    }
+
     @Override protected void onPause() {
         super.onPause();
         if (bleScan != null) bleScan.stop();
@@ -60,6 +82,17 @@ public final class SetupActivity extends Activity {
         if (bleScan != null) bleScan.stop();
         unregisterWifi();
         super.onDestroy();
+    }
+
+    @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == REQ_ENABLE_BT) {
+            if (resultCode == RESULT_OK) {
+                maybeAutoScan();
+            } else {
+                setPairStatus(getString(R.string.pair_bt_off));
+            }
+        }
     }
 
     /** Source-aware back: demo users never chose PAIRING, so TEST goes back to SOURCE for them. */
@@ -78,6 +111,10 @@ public final class SetupActivity extends Activity {
         bleScan.stop();
         unregisterWifi();
         pairAdapter = null;
+        pairStatus = null;
+        pairScanBtn = null;
+        pairSsidField = null;
+        lastScanDevices = new ArrayList<>();
         content.removeAllViews();
         switch (state.step()) {
             case WELCOME: showWelcome(); break;
@@ -143,7 +180,7 @@ public final class SetupActivity extends Activity {
         for (int r : grantResults) if (r != android.content.pm.PackageManager.PERMISSION_GRANTED) allGranted = false;
         Toast.makeText(this, allGranted ? R.string.perm_granted : R.string.perm_denied, Toast.LENGTH_LONG).show();
         if (permFromPairing) {
-            // Scan-originated request: stay on PAIRING (user taps Scan again if granted).
+            // Stay on PAIRING; showPairing/maybeAutoScan resumes scanning automatically if granted.
             permFromPairing = false;
             showStep();
             return;
@@ -169,6 +206,39 @@ public final class SetupActivity extends Activity {
         }));
     }
 
+    // --- pairing (automatic-first) -------------------------------------------
+
+    private boolean isBluetoothOn() {
+        BluetoothManager bm = (BluetoothManager) getSystemService(BLUETOOTH_SERVICE);
+        BluetoothAdapter adapter = bm == null ? null : bm.getAdapter();
+        if (adapter == null) return false;
+        try {
+            return adapter.isEnabled();
+        } catch (SecurityException e) {
+            return false;
+        }
+    }
+
+    private void setPairStatus(String text) {
+        if (pairStatus != null) pairStatus.setText(text);
+    }
+
+    /** Start scanning automatically when prerequisites are met; otherwise explain what's missing. */
+    private void maybeAutoScan() {
+        if (state.step() != WizardState.Step.PAIRING || pairScanBtn == null || isDestroyed()) return;
+        if (bleScan.isScanning()) return;
+        if (!BleScan.hasBle(this)) { setPairStatus(getString(R.string.pair_none)); return; }
+        if (!BleScan.hasPermissions(this)) {
+            setPairStatus(getString(R.string.pair_need_perm));
+            return;
+        }
+        if (!isBluetoothOn()) {
+            setPairStatus(getString(R.string.pair_bt_off));
+            return;
+        }
+        startBleScan();
+    }
+
     private void showPairing() {
         Settings s = prefs.snapshot();
         content.addView(Ui.title(this, getString(R.string.pair_title)));
@@ -178,16 +248,48 @@ public final class SetupActivity extends Activity {
         ssid.setHint(R.string.pair_ssid_hint);
         ssid.setInputType(InputType.TYPE_CLASS_TEXT);
         if (s.lastCameraSsid != null) ssid.setText(s.lastCameraSsid);
+        pairSsidField = ssid;
         content.addView(ssid);
 
+        EditText password = new EditText(this);
+        password.setHint(R.string.pair_password_hint);
+        password.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        content.addView(password);
+
+        pairStatus = new TextView(this);
+        pairStatus.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        pairStatus.setPadding(0, Ui.dp(this, 8), 0, Ui.dp(this, 8));
+        content.addView(pairStatus);
+
+        if (!isBluetoothOn()) {
+            content.addView(Ui.button(this, getString(R.string.pair_bt_enable), v -> {
+                Intent enable = new Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE);
+                try {
+                    startActivityForResult(enable, REQ_ENABLE_BT);
+                } catch (Exception e) {
+                    startActivity(new Intent(android.provider.Settings.ACTION_BLUETOOTH_SETTINGS));
+                }
+            }));
+        }
+
         Button scanBtn = Ui.button(this, getString(R.string.pair_scan), v -> {
-            if (!BleScan.hasBle(this)) {
-                Toast.makeText(this, R.string.pair_none, Toast.LENGTH_LONG).show();
+            if (bleScan.isScanning()) {
+                bleScan.stop();
+                ((Button) v).setText(R.string.pair_scan);
+                setPairStatus(getString(R.string.pair_found_count, lastScanDevices.size()));
+                return;
+            }
+            if (!BleScan.hasBle(this)) { setPairStatus(getString(R.string.pair_none)); return; }
+            if (!isBluetoothOn()) {
+                setPairStatus(getString(R.string.pair_bt_off));
+                Intent enable = new Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE);
+                try { startActivityForResult(enable, REQ_ENABLE_BT); } catch (Exception ignored) {}
                 return;
             }
             if (!BleScan.hasPermissions(this)) { requestNearbyPermissions(true); return; }
-            startBleScan((Button) v, ssid);
+            startBleScan();
         });
+        pairScanBtn = scanBtn;
         content.addView(scanBtn);
 
         ListView list = new ListView(this);
@@ -200,18 +302,13 @@ public final class SetupActivity extends Activity {
         content.addView(list);
         list.setOnItemClickListener((parent, view, pos, id) -> {
             BleScan.Device d = adapter.getItem(pos);
-            if (d == null) return;
-            prefs.setLastCamera(ssid.getText().toString().trim().isEmpty() ? null : ssid.getText().toString().trim(),
-                d.name, prefs.snapshot().lastManualIp);
-            bleScan.stop();
-            Toast.makeText(this, getString(R.string.pair_saved, d.toString()), Toast.LENGTH_LONG).show();
-            state.goTo(WizardState.Step.TEST); persistStep(); showStep();
+            if (d != null) selectAndAdvance(d);
         });
 
         content.addView(Ui.button(this, getString(R.string.pair_join_wifi), v -> {
             String name = ssid.getText().toString().trim();
             if (name.isEmpty()) { ssid.setError(getString(R.string.pair_ssid_hint)); ssid.requestFocus(); return; }
-            joinCameraWifi(name); // saved only on onAvailable, not on request
+            joinCameraWifi(name, password.getText().toString()); // saved only on onAvailable
         }));
 
         content.addView(Ui.button(this, getString(R.string.pair_diag),
@@ -219,37 +316,79 @@ public final class SetupActivity extends Activity {
         content.addView(Ui.button(this, getString(R.string.pair_later), v -> {
             state.next(); persistStep(); showStep();
         }));
+
+        // Automatic-first: scan right away when allowed.
+        content.post(this::maybeAutoScan);
     }
 
-    private void startBleScan(Button scanBtn, EditText ssid) {
-        scanBtn.setText(R.string.pair_scanning);
+    /** Save the picked camera (SSID field wins, else device name as SSID guess) and continue. */
+    private void selectAndAdvance(BleScan.Device d) {
+        String typed = pairSsidField == null ? "" : pairSsidField.getText().toString().trim();
+        String ssidGuess = typed.isEmpty() ? d.name : typed;
+        prefs.setLastCamera(ssidGuess, d.name, prefs.snapshot().lastManualIp);
+        bleScan.stop();
+        Toast.makeText(this, getString(R.string.pair_saved, d.toString()), Toast.LENGTH_LONG).show();
+        state.goTo(WizardState.Step.TEST); persistStep(); showStep();
+    }
+
+    private void startBleScan() {
+        if (pairScanBtn == null || bleScan.isScanning()) return;
+        pairScanBtn.setText(R.string.pair_stop_scan);
+        setPairStatus(getString(R.string.pair_scanning));
+        final boolean[] failed = {false};
         bleScan.scan(new BleScan.Callback() {
             @Override public void onResults(List<BleScan.Device> devices) {
+                lastScanDevices = devices;
                 if (pairAdapter != null) {
                     pairAdapter.clear();
                     pairAdapter.addAll(devices);
                     pairAdapter.notifyDataSetChanged();
                 }
+                setPairStatus(getString(R.string.pair_found_count, devices.size()));
             }
             @Override public void onError(String key) {
+                failed[0] = true;
                 int res = "bt_off".equals(key) ? R.string.pair_bt_off : R.string.pair_none;
-                Toast.makeText(SetupActivity.this, res, Toast.LENGTH_LONG).show();
+                setPairStatus(getString(res));
+                if (pairScanBtn != null) pairScanBtn.setText(R.string.pair_scan);
             }
             @Override public void onFinished() {
-                scanBtn.setText(R.string.pair_scan);
+                if (pairScanBtn != null) pairScanBtn.setText(R.string.pair_scan);
+                if (failed[0] || isDestroyed()) return;
+                if (state.step() != WizardState.Step.PAIRING) return;
+                // Auto-select only when exactly one result looks like a camera.
+                BleScan.Device only = null;
+                int cameraLike = 0;
+                for (BleScan.Device d : lastScanDevices) {
+                    if (BleScan.looksLikeCamera(d.name)) { only = d; cameraLike++; }
+                }
+                if (cameraLike == 1 && only != null) {
+                    Toast.makeText(SetupActivity.this,
+                        getString(R.string.pair_auto_selected, only.toString()), Toast.LENGTH_LONG).show();
+                    selectAndAdvance(only);
+                } else if (lastScanDevices.isEmpty()) {
+                    setPairStatus(getString(R.string.pair_none));
+                }
             }
         }, SCAN_MS);
     }
 
-    private void joinCameraWifi(String ssidName) {
+    private void joinCameraWifi(String ssidName, String password) {
         if (connectivity == null) { // minSdk 29: WifiNetworkSpecifier always available
             Toast.makeText(this, R.string.pair_wifi_denied, Toast.LENGTH_LONG).show();
             return;
         }
         unregisterWifi();
-        WifiNetworkSpecifier specifier = new WifiNetworkSpecifier.Builder()
-            .setSsid(ssidName)
-            .build();
+        WifiNetworkSpecifier.Builder specBuilder = new WifiNetworkSpecifier.Builder().setSsid(ssidName);
+        String pw = password == null ? "" : password.trim();
+        if (!pw.isEmpty()) specBuilder.setWpa2Passphrase(pw);
+        WifiNetworkSpecifier specifier;
+        try {
+            specifier = specBuilder.build();
+        } catch (IllegalArgumentException e) {
+            Toast.makeText(this, R.string.pair_wifi_denied, Toast.LENGTH_LONG).show();
+            return;
+        }
         NetworkRequest request = new NetworkRequest.Builder()
             .addTransportType(NetworkCapabilities.TRANSPORT_WIFI)
             .setNetworkSpecifier(specifier)
@@ -259,18 +398,27 @@ public final class SetupActivity extends Activity {
                 unregisterWifi();
                 Settings cur = prefs.snapshot();
                 prefs.setLastCamera(ssidName, cur.lastCameraName, cur.lastManualIp);
-                runOnUiThread(() -> { if (!isDestroyed()) Toast.makeText(SetupActivity.this,
-                    getString(R.string.pair_saved, ssidName), Toast.LENGTH_LONG).show(); });
+                runOnUiThread(() -> {
+                    if (isDestroyed()) return;
+                    Toast.makeText(SetupActivity.this,
+                        getString(R.string.pair_saved, ssidName), Toast.LENGTH_LONG).show();
+                    if (state.step() == WizardState.Step.PAIRING) {
+                        state.goTo(WizardState.Step.TEST); persistStep(); showStep();
+                    }
+                });
             }
             @Override public void onUnavailable() {
                 unregisterWifi();
-                runOnUiThread(() -> { if (!isDestroyed()) Toast.makeText(SetupActivity.this,
-                    R.string.pair_wifi_denied, Toast.LENGTH_LONG).show(); });
+                runOnUiThread(() -> { if (!isDestroyed()) {
+                    setPairStatus(getString(R.string.pair_wifi_denied));
+                    Toast.makeText(SetupActivity.this,
+                        R.string.pair_wifi_denied, Toast.LENGTH_LONG).show();
+                }});
             }
         };
         try {
             connectivity.requestNetwork(request, wifiCallback, 30_000);
-            Toast.makeText(this, R.string.pair_wifi_requested, Toast.LENGTH_LONG).show();
+            setPairStatus(getString(R.string.pair_wifi_requested));
         } catch (Exception e) {
             wifiCallback = null;
             Toast.makeText(this, R.string.pair_wifi_denied, Toast.LENGTH_LONG).show();
